@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\View;
+use App\Models\Menu;
+use App\Models\Message;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register()
+    {
+        //
+    }
+
+    public function boot()
+    {
+        // Bagikan data menu sidebar (nested + terfilter sesuai role user) ke semua view yang pakai layouts.app
+        View::composer('layouts.app', function ($view) {
+            $user = auth()->user();
+
+            $menus = Menu::whereNull('parent_id')
+                ->where('is_active', true)
+                ->visibleTo($user)
+                ->with(['children' => function ($q) use ($user) {
+                    $q->where('is_active', true)->visibleTo($user)->orderBy('order');
+                }])
+                ->orderBy('order')
+                ->get()
+                // Buang menu induk yang jadi dropdown kosong: gak punya link sendiri
+                // DAN semua submenu-nya kefilter habis karena role.
+                ->filter(function ($menu) {
+                    return $menu->children->isNotEmpty() || $menu->route_name || $menu->url;
+                })
+                ->values();
+
+            $view->with('menus', $menus);
+            $view->with('breadcrumbs', $this->buildBreadcrumbs());
+            $view->with('unreadChatCount', $this->unreadChatCount($user));
+        });
+    }
+
+    /**
+     * Total pesan belum dibaca dari SEMUA lawan bicara (buat badge di navbar).
+     * Dihitung server-side biar badge langsung bener pas halaman pertama kali
+     * kebuka, gak nunggu fetch() JS yang bisa aja gagal diam-diam.
+     */
+    private function unreadChatCount($user): int
+    {
+        if (! $user) {
+            return 0;
+        }
+
+        return Message::whereIn('conversation_id', function ($query) use ($user) {
+            $query->select('id')->from('conversations')
+                ->where('user_one_id', $user->id)
+                ->orWhere('user_two_id', $user->id);
+        })
+            ->where('sender_id', '!=', $user->id)
+            ->whereNull('read_at')
+            ->count();
+    }
+
+    /**
+     * Susun breadcrumb dari hierarki tabel `menus`, berdasarkan route yang lagi aktif.
+     * Mis. kalau lagi di admin.menus.index -> "Manajemen > Menu".
+     */
+    private function buildBreadcrumbs()
+    {
+        $routeName = optional(request()->route())->getName();
+
+        if (! $routeName) {
+            return collect();
+        }
+
+        $activeMenu = Menu::where('route_name', $routeName)->first();
+
+        if (! $activeMenu) {
+            return collect();
+        }
+
+        $chain = collect();
+        $node = $activeMenu;
+
+        while ($node) {
+            $chain->prepend($node);
+            $node = $node->parent_id ? Menu::find($node->parent_id) : null;
+        }
+
+        return $chain;
+    }
+}

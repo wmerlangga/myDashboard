@@ -1,0 +1,14 @@
+{
+    "debug": true,
+    "port": 6001,
+    "appManager.array.apps": [
+        {
+            "id": "mytemplate-app-id",
+            "key": "mytemplate-app-key",
+            "secret": "mytemplate-app-secret",
+            "enabled": true,
+            "enableClientMessages": false,
+            "maxConnections": -1
+        }
+    ]
+}
