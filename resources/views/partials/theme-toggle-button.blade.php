@@ -1,5 +1,5 @@
 <button id="theme-toggle" type="button"
-        class="text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-200 dark:focus:ring-gray-700 rounded-lg text-sm p-2.5">
+        class="text-white dark:text-gray-400 hover:bg-gray-100 hover:text-red-500 dark:hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-200 dark:focus:ring-gray-700 rounded-lg text-sm p-2.5">
     {{-- Kelihatan pas mode terang lagi aktif -> klik buat pindah ke gelap --}}
     <i id="theme-toggle-dark-icon" class="hidden fa-solid fa-moon w-5 text-center"></i>
     {{-- Kelihatan pas mode gelap lagi aktif -> klik buat pindah ke terang --}}

@@ -106,12 +106,17 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Sort: <th data-sort> di dalam <table>, klik buat sort naik/turun berdasar kolom itu
-    document.querySelectorAll('table').forEach(function (table) {
+    // Sort: <th data-sort> di dalam <table>, klik buat sort naik/turun berdasar kolom itu.
+    // Dibikin function terpisah (bukan langsung jalan) soalnya perlu dipanggil ULANG
+    // tiap kali isi tabel diganti lewat AJAX (lihat "Ajax Table" di bawah) -- elemen
+    // <table> yang lama kehapus & keganti baru, jadi listener lama ikut ilang.
+    function bindTableSort(table) {
         var headers = table.querySelectorAll('thead th[data-sort]');
         if (!headers.length) return;
 
         headers.forEach(function (th, columnIndex) {
+            if (th.dataset.sortBound === '1') return; // cegah double-bind
+            th.dataset.sortBound = '1';
             th.style.cursor = 'pointer';
             th.dataset.sortDir = '';
 
@@ -119,7 +124,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 var tbody = table.querySelector('tbody');
                 var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
 
-                // reset arah sort header lain
                 headers.forEach(function (other) {
                     if (other !== th) other.dataset.sortDir = '';
                 });
@@ -149,9 +153,91 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
             });
         });
+    }
+
+    document.querySelectorAll('table').forEach(bindTableSort);
+
+    /* ================= Ajax Table (search + pagination smooth, reusable) =================
+     * Cara pakai di Blade:
+     *   1. Input pencarian: <input data-ajax-table-search="ID-WRAPPER">
+     *   2. Wrapper tabel : <div id="ID-WRAPPER" data-ajax-table>@include('....._table', [...])</div>
+     *   3. Di dalam partial _table.blade.php: pagination pakai {{ $items->links() }} seperti biasa,
+     *      dan kalau ada link "reset", kasih atribut [data-ajax-reset].
+     *   4. Di Controller@index, tambahin:
+     *        if ($request->ajax()) {
+     *            return response()->json(['html' => view('....._table', compact(...))->render()]);
+     *        }
+     */
+    document.querySelectorAll('[data-ajax-table]').forEach(function (wrapper) {
+        var searchInput = document.querySelector('[data-ajax-table-search="' + wrapper.id + '"]');
+        var debounceTimer;
+
+        function fetchTable(url, pushHistory) {
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    wrapper.innerHTML = data.html;
+                    if (pushHistory) {
+                        history.pushState({ ajaxTable: wrapper.id }, '', url);
+                    }
+                    bindWrapperEvents();
+                    wrapper.querySelectorAll('table').forEach(bindTableSort); // sort ilang tiap ganti innerHTML, bind ulang
+                })
+                .catch(function () {
+                    window.location.href = url; // fallback: reload biasa kalau AJAX gagal
+                });
+        }
+
+        function bindWrapperEvents() {
+            var paginationNav = wrapper.querySelector('nav[role="navigation"]');
+            if (paginationNav) {
+                paginationNav.querySelectorAll('a[href]').forEach(function (link) {
+                    link.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        fetchTable(link.getAttribute('href'), true);
+                    });
+                });
+
+                var jumpForm = paginationNav.querySelector('form');
+                if (jumpForm) {
+                    jumpForm.addEventListener('submit', function (e) {
+                        e.preventDefault();
+                        var params = new URLSearchParams(new FormData(jumpForm));
+                        fetchTable(window.location.pathname + '?' + params.toString(), true);
+                    });
+                }
+            }
+
+            var resetLink = wrapper.querySelector('[data-ajax-reset]');
+            if (resetLink) {
+                resetLink.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    if (searchInput) searchInput.value = '';
+                    fetchTable(resetLink.getAttribute('href'), true);
+                });
+            }
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(function () {
+                    var url = new URL(window.location.href);
+                    url.searchParams.set('search', searchInput.value);
+                    url.searchParams.delete('page');
+                    fetchTable(url.toString(), true);
+                }, 400);
+            });
+        }
+
+        bindWrapperEvents();
+
+        window.addEventListener('popstate', function () {
+            fetchTable(window.location.href, false);
+        });
     });
 
-    /* ================= Page loading indicator (top progress bar) ================= */
+     /* ================= Page loading indicator (top progress bar) ================= */
     (function () {
         var bar = document.getElementById('page-loading-bar');
         if (!bar) return;
@@ -206,20 +292,14 @@ document.addEventListener('DOMContentLoaded', function () {
             return; // gak login, gak perlu konek Echo
         }
 
-        // wsHost ikut host yang beneran dipakai browser (localhost ATAU IP LAN),
-        // bukan hardcode dari .env -- biar tetep konek walau diakses dari device lain di jaringan.
-        var wsHost = (document.querySelector('meta[name="ws-host"]') || {}).content || window.location.hostname;
-        var wsPort = (document.querySelector('meta[name="ws-port"]') || {}).content || process.env.MIX_PUSHER_PORT;
-        var isHttps = window.location.protocol === 'https:';
-
         window.Echo = new Echo({
             broadcaster: 'pusher',
             key: process.env.MIX_PUSHER_APP_KEY,
-            cluster: process.env.MIX_PUSHER_APP_CLUSTER || 'mt1',
-            wsHost: wsHost,
-            wsPort: wsPort,
-            wssPort: wsPort,
-            forceTLS: isHttps,
+            cluster: process.env.MIX_PUSHER_APP_CLUSTER,
+            wsHost: process.env.MIX_PUSHER_HOST,
+            wsPort: process.env.MIX_PUSHER_PORT,
+            wssPort: process.env.MIX_PUSHER_PORT,
+            forceTLS: false,
             disableStats: true,
             enabledTransports: ['ws', 'wss'],
             auth: {
@@ -237,9 +317,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 window.dispatchEvent(new CustomEvent('chat:messages-read', { detail: e }));
             });
 
-        // Badge unread di navbar. Nilai AWAL udah di-render server-side langsung di
-        // Blade (lihat AppServiceProvider@unreadChatCount) biar gak nunggu fetch ini
-        // selesai dulu -- fetch di bawah cuma buat nge-refresh pas ada event baru.
+        // Badge unread di navbar - update pas ada pesan masuk / pas load pertama kali
         var badge = document.getElementById('chat-unread-badge');
 
         function setBadge(count) {
@@ -252,6 +330,11 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
+        fetch('/chat/unread-count')
+            .then(function (res) { return res.json(); })
+            .then(function (data) { setBadge(data.count); })
+            .catch(function () {});
+
         window.addEventListener('chat:message-received', function () {
             // Kalau lagi di halaman chat, biar halaman itu sendiri yang urus (re-fetch & mark read).
             // Kalau di halaman lain, badge di navbar aja yang di-update.
@@ -259,13 +342,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 fetch('/chat/unread-count')
                     .then(function (res) { return res.json(); })
                     .then(function (data) { setBadge(data.count); })
-                    .catch(function (err) { console.error('[Chat] Gagal update badge unread:', err); });
+                    .catch(function () {});
             }
         });
 
-        // Kalau kita lagi BUKA halaman chat dan baca pesan (mark as read), badge
-        // navbar juga harus ikut turun tanpa perlu refresh -- chat/index.blade.php
-        // yang nge-dispatch event ini abis mark-as-read ke server berhasil.
+        // Halaman chat sendiri yang paling tau angka unread terbaru (dari response
+        // /chat/{id}/messages), jadi langsung dipakai tanpa fetch ulang.
         window.addEventListener('chat:unread-count-changed', function (e) {
             setBadge(e.detail.count);
         });

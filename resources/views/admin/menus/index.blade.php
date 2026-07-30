@@ -12,20 +12,17 @@
     @if(session('error'))
         <div class="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm dark:bg-gray-700 dark:text-red-400">{{ session('error') }}</div>
     @endif
-
-    <div class="mb-3">
-        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4">
-            <div class="relative max-w-xs">
-                <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                    <i class="fa-solid fa-magnifying-glass text-gray-400 text-sm"></i>
-                </div>
-                <input type="text" data-table-search="table-menus" placeholder="Cari menu..."
-                    class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full ps-9 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+    <div class="flex items-center justify-between gap-3 mb-4">
+        <div class="relative w-80">
+            <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                <i class="fa-solid fa-magnifying-glass text-gray-400 text-sm"></i>
             </div>
-            <a href="{{ route('admin.menus.create') }}" class="inline-flex items-center gap-2 text-white bg-indigo-600 hover:bg-indigo-700 font-medium rounded-lg text-sm px-4 py-2 whitespace-nowrap">
-                <i class="fa-solid fa-plus"></i> Tambah Menu
-            </a>
+            <input type="text" data-table-search="table-menus" placeholder="Cari menu..."
+                    class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full ps-9 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
         </div>
+        <a href="{{ route('admin.menus.create') }}" class="inline-flex items-center gap-2 text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg text-sm px-4 py-2 whitespace-nowrap">
+            <i class="fa-solid fa-plus"></i> Tambah Menu
+        </a>
     </div>
 
     <div class="w-full overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm">
@@ -45,7 +42,7 @@
                 @foreach($parents as $parent)
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                         <td class="sticky left-0 z-10 bg-white dark:bg-gray-800 px-6 py-4 font-medium text-gray-900 dark:text-white shadow-[1px_0_0_0_rgba(0,0,0,0.1)] whitespace-nowrap">{{ $parent->name }}</td>
-                        <td class="whitespace-nowrap px-6 py-4"><i class="{{ $parent->icon }}"></i></td>
+                        <td class="whitespace-nowrap px-6 py-4 dark:text-gray-400"><i class="{{ $parent->icon }}"></i></td>
                         <td class="whitespace-nowrap px-6 py-4 text-gray-500 dark:text-gray-400">{{ $parent->route_name ?: $parent->url ?: '-' }}</td>
                         <td class="whitespace-nowrap px-6 py-4">
                             @forelse($parent->roles as $role)
@@ -63,10 +60,10 @@
                             @endif
                         </td>
                         <td class="whitespace-nowrap px-6 py-4 text-right space-x-2">
-                            <a href="{{ route('admin.menus.edit', $parent) }}" class="font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Edit</a>
+                            <a href="{{ route('admin.menus.edit', $parent) }}" class="font-medium text-amber-600 dark:text-amber-400 hover:underline">Edit</a>
                             <form action="{{ route('admin.menus.destroy', $parent) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus menu ini?')">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="font-medium text-red-600 dark:text-red-400 hover:underline">Hapus</button>
+                                <button type="submit" class="font-medium text-red-600 dark:text-red-500 hover:underline">Hapus</button>
                             </form>
                         </td>
                     </tr>
@@ -75,7 +72,7 @@
                             <td class="sticky left-0 z-10 bg-white dark:bg-gray-800 px-6 py-4 pl-10 text-gray-700 dark:text-gray-300 shadow-[1px_0_0_0_rgba(0,0,0,0.1)] whitespace-nowrap">
                                 <i class="fa-solid fa-turn-up fa-rotate-90 text-xs text-gray-400 mr-1"></i>{{ $child->name }}
                             </td>
-                            <td class="whitespace-nowrap px-6 py-4"><i class="{{ $child->icon }}"></i></td>
+                            <td class="whitespace-nowrap px-6 py-4 dark:text-gray-400"><i class="{{ $child->icon }}"></i></td>
                             <td class="whitespace-nowrap px-6 py-4 text-gray-500 dark:text-gray-400">{{ $child->route_name ?: $child->url ?: '-' }}</td>
                             <td class="whitespace-nowrap px-6 py-4">
                                 @forelse($child->roles as $role)
@@ -93,10 +90,10 @@
                                 @endif
                             </td>
                             <td class="whitespace-nowrap px-6 py-4 text-right space-x-2">
-                                <a href="{{ route('admin.menus.edit', $child) }}" class="font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Edit</a>
+                                <a href="{{ route('admin.menus.edit', $child) }}" class="font-medium text-amber-600 dark:text-amber-400 hover:underline">Edit</a>
                                 <form action="{{ route('admin.menus.destroy', $child) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus menu ini?')">
                                     @csrf @method('DELETE')
-                                    <button type="submit" class="font-medium text-red-600 dark:text-red-400 hover:underline">Hapus</button>
+                                    <button type="submit" class="font-medium text-red-600 dark:text-red-500 hover:underline">Hapus</button>
                                 </form>
                             </td>
                         </tr>

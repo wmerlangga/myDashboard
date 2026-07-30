@@ -69,9 +69,10 @@
             <label class="inline-flex items-center gap-2 bg-gray-50 dark:bg-gray-700 px-3 py-2 rounded-lg cursor-pointer">
                 <input type="checkbox" name="roles[]" value="{{ $role->id }}"
                        {{ in_array($role->id, $currentRoles) ? 'checked' : '' }}
-                       class="rounded text-indigo-600 focus:ring-indigo-500">
+                       class="rounded text-blue-600 focus:ring-blue-500">
                 <span class="text-sm text-gray-900 dark:text-white">{{ $role->name }}</span>
             </label>
+           
         @endforeach
     </div>
 </div>
@@ -79,14 +80,14 @@
 <div class="mt-4">
     <label class="inline-flex items-center gap-2 cursor-pointer">
         @php $currentActive = old('is_active', $menu->is_active ?? true); @endphp
-        <input type="checkbox" name="is_active" value="1" {{ $currentActive ? 'checked' : '' }} class="rounded text-indigo-600 focus:ring-indigo-500">
+        <input type="checkbox" name="is_active" value="1" {{ $currentActive ? 'checked' : '' }} class="rounded text-blue-600 focus:ring-blue-500">
         <span class="text-sm text-gray-900 dark:text-white">Aktif (tampilkan di sidebar)</span>
     </label>
 </div>
 
-<div class="mt-6">
-    <button type="submit" class="text-white bg-indigo-600 hover:bg-indigo-700 font-medium rounded-lg text-sm px-5 py-2.5">
+<div class="mt-6 flex justify-end gap-2">
+    <a href="{{ route('admin.menus.index') }}" class="inline-flex items-center text-white bg-gray-500 hover:bg-gray-600 font-medium rounded-lg text-sm px-5 py-2.5 transition-colors">Batal</a>
+    <button type="submit" class="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg text-sm px-5 py-2.5">
         Simpan
     </button>
-    <a href="{{ route('admin.menus.index') }}" class="ml-2 text-sm text-gray-500 hover:underline">Batal</a>
 </div>

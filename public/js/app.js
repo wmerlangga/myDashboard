@@ -2957,6 +2957,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var flowbite__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! flowbite */ "./node_modules/flowbite/lib/esm/index.js");
 /* harmony import */ var flowbite_datepicker__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! flowbite-datepicker */ "./node_modules/flowbite-datepicker/dist/main.esm.js");
 /* harmony import */ var laravel_echo__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! laravel-echo */ "./node_modules/laravel-echo/dist/echo.js");
+/* provided dependency */ var process = __webpack_require__(/*! process/browser.js */ "./node_modules/process/browser.js");
 
 
 
@@ -3051,18 +3052,21 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  // Sort: <th data-sort> di dalam <table>, klik buat sort naik/turun berdasar kolom itu
-  document.querySelectorAll('table').forEach(function (table) {
+  // Sort: <th data-sort> di dalam <table>, klik buat sort naik/turun berdasar kolom itu.
+  // Dibikin function terpisah (bukan langsung jalan) soalnya perlu dipanggil ULANG
+  // tiap kali isi tabel diganti lewat AJAX (lihat "Ajax Table" di bawah) -- elemen
+  // <table> yang lama kehapus & keganti baru, jadi listener lama ikut ilang.
+  function bindTableSort(table) {
     var headers = table.querySelectorAll('thead th[data-sort]');
     if (!headers.length) return;
     headers.forEach(function (th, columnIndex) {
+      if (th.dataset.sortBound === '1') return; // cegah double-bind
+      th.dataset.sortBound = '1';
       th.style.cursor = 'pointer';
       th.dataset.sortDir = '';
       th.addEventListener('click', function () {
         var tbody = table.querySelector('tbody');
         var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
-
-        // reset arah sort header lain
         headers.forEach(function (other) {
           if (other !== th) other.dataset.sortDir = '';
         });
@@ -3085,6 +3089,85 @@ document.addEventListener('DOMContentLoaded', function () {
           tbody.appendChild(row);
         });
       });
+    });
+  }
+  document.querySelectorAll('table').forEach(bindTableSort);
+
+  /* ================= Ajax Table (search + pagination smooth, reusable) =================
+   * Cara pakai di Blade:
+   *   1. Input pencarian: <input data-ajax-table-search="ID-WRAPPER">
+   *   2. Wrapper tabel : <div id="ID-WRAPPER" data-ajax-table>@include('....._table', [...])</div>
+   *   3. Di dalam partial _table.blade.php: pagination pakai {{ $items->links() }} seperti biasa,
+   *      dan kalau ada link "reset", kasih atribut [data-ajax-reset].
+   *   4. Di Controller@index, tambahin:
+   *        if ($request->ajax()) {
+   *            return response()->json(['html' => view('....._table', compact(...))->render()]);
+   *        }
+   */
+  document.querySelectorAll('[data-ajax-table]').forEach(function (wrapper) {
+    var searchInput = document.querySelector('[data-ajax-table-search="' + wrapper.id + '"]');
+    var debounceTimer;
+    function fetchTable(url, pushHistory) {
+      fetch(url, {
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      }).then(function (res) {
+        return res.json();
+      }).then(function (data) {
+        wrapper.innerHTML = data.html;
+        if (pushHistory) {
+          history.pushState({
+            ajaxTable: wrapper.id
+          }, '', url);
+        }
+        bindWrapperEvents();
+        wrapper.querySelectorAll('table').forEach(bindTableSort); // sort ilang tiap ganti innerHTML, bind ulang
+      })["catch"](function () {
+        window.location.href = url; // fallback: reload biasa kalau AJAX gagal
+      });
+    }
+    function bindWrapperEvents() {
+      var paginationNav = wrapper.querySelector('nav[role="navigation"]');
+      if (paginationNav) {
+        paginationNav.querySelectorAll('a[href]').forEach(function (link) {
+          link.addEventListener('click', function (e) {
+            e.preventDefault();
+            fetchTable(link.getAttribute('href'), true);
+          });
+        });
+        var jumpForm = paginationNav.querySelector('form');
+        if (jumpForm) {
+          jumpForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var params = new URLSearchParams(new FormData(jumpForm));
+            fetchTable(window.location.pathname + '?' + params.toString(), true);
+          });
+        }
+      }
+      var resetLink = wrapper.querySelector('[data-ajax-reset]');
+      if (resetLink) {
+        resetLink.addEventListener('click', function (e) {
+          e.preventDefault();
+          if (searchInput) searchInput.value = '';
+          fetchTable(resetLink.getAttribute('href'), true);
+        });
+      }
+    }
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function () {
+          var url = new URL(window.location.href);
+          url.searchParams.set('search', searchInput.value);
+          url.searchParams["delete"]('page');
+          fetchTable(url.toString(), true);
+        }, 400);
+      });
+    }
+    bindWrapperEvents();
+    window.addEventListener('popstate', function () {
+      fetchTable(window.location.href, false);
     });
   });
 
@@ -3138,20 +3221,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!userMeta || !userMeta.content) {
       return; // gak login, gak perlu konek Echo
     }
-
-    // wsHost ikut host yang beneran dipakai browser (localhost ATAU IP LAN),
-    // bukan hardcode dari .env -- biar tetep konek walau diakses dari device lain di jaringan.
-    var wsHost = (document.querySelector('meta[name="ws-host"]') || {}).content || window.location.hostname;
-    var wsPort = (document.querySelector('meta[name="ws-port"]') || {}).content || "6001";
-    var isHttps = window.location.protocol === 'https:';
     window.Echo = new laravel_echo__WEBPACK_IMPORTED_MODULE_2__["default"]({
       broadcaster: 'pusher',
       key: "mytemplate-app-key",
-      cluster: "mt1" || 0,
-      wsHost: wsHost,
-      wsPort: wsPort,
-      wssPort: wsPort,
-      forceTLS: isHttps,
+      cluster: "mt1",
+      wsHost: process.env.MIX_PUSHER_HOST,
+      wsPort: "6001",
+      wssPort: "6001",
+      forceTLS: false,
       disableStats: true,
       enabledTransports: ['ws', 'wss'],
       auth: {
@@ -3170,9 +3247,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }));
     });
 
-    // Badge unread di navbar. Nilai AWAL udah di-render server-side langsung di
-    // Blade (lihat AppServiceProvider@unreadChatCount) biar gak nunggu fetch ini
-    // selesai dulu -- fetch di bawah cuma buat nge-refresh pas ada event baru.
+    // Badge unread di navbar - update pas ada pesan masuk / pas load pertama kali
     var badge = document.getElementById('chat-unread-badge');
     function setBadge(count) {
       if (!badge) return;
@@ -3183,6 +3258,11 @@ document.addEventListener('DOMContentLoaded', function () {
         badge.classList.add('hidden');
       }
     }
+    fetch('/chat/unread-count').then(function (res) {
+      return res.json();
+    }).then(function (data) {
+      setBadge(data.count);
+    })["catch"](function () {});
     window.addEventListener('chat:message-received', function () {
       // Kalau lagi di halaman chat, biar halaman itu sendiri yang urus (re-fetch & mark read).
       // Kalau di halaman lain, badge di navbar aja yang di-update.
@@ -3191,15 +3271,12 @@ document.addEventListener('DOMContentLoaded', function () {
           return res.json();
         }).then(function (data) {
           setBadge(data.count);
-        })["catch"](function (err) {
-          console.error('[Chat] Gagal update badge unread:', err);
-        });
+        })["catch"](function () {});
       }
     });
 
-    // Kalau kita lagi BUKA halaman chat dan baca pesan (mark as read), badge
-    // navbar juga harus ikut turun tanpa perlu refresh -- chat/index.blade.php
-    // yang nge-dispatch event ini abis mark-as-read ke server berhasil.
+    // Halaman chat sendiri yang paling tau angka unread terbaru (dari response
+    // /chat/{id}/messages), jadi langsung dipakai tanpa fetch ulang.
     window.addEventListener('chat:unread-count-changed', function (e) {
       setBadge(e.detail.count);
     });
@@ -10699,6 +10776,200 @@ var Echo = /*#__PURE__*/function () {
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 // extracted by mini-css-extract-plugin
+
+
+/***/ }),
+
+/***/ "./node_modules/process/browser.js":
+/*!*****************************************!*\
+  !*** ./node_modules/process/browser.js ***!
+  \*****************************************/
+/***/ ((module) => {
+
+// shim for using process in browser
+var process = module.exports = {};
+
+// cached from whatever global is present so that test runners that stub it
+// don't break things.  But we need to wrap it in a try catch in case it is
+// wrapped in strict mode code which doesn't define any globals.  It's inside a
+// function because try/catches deoptimize in certain engines.
+
+var cachedSetTimeout;
+var cachedClearTimeout;
+
+function defaultSetTimout() {
+    throw new Error('setTimeout has not been defined');
+}
+function defaultClearTimeout () {
+    throw new Error('clearTimeout has not been defined');
+}
+(function () {
+    try {
+        if (typeof setTimeout === 'function') {
+            cachedSetTimeout = setTimeout;
+        } else {
+            cachedSetTimeout = defaultSetTimout;
+        }
+    } catch (e) {
+        cachedSetTimeout = defaultSetTimout;
+    }
+    try {
+        if (typeof clearTimeout === 'function') {
+            cachedClearTimeout = clearTimeout;
+        } else {
+            cachedClearTimeout = defaultClearTimeout;
+        }
+    } catch (e) {
+        cachedClearTimeout = defaultClearTimeout;
+    }
+} ())
+function runTimeout(fun) {
+    if (cachedSetTimeout === setTimeout) {
+        //normal enviroments in sane situations
+        return setTimeout(fun, 0);
+    }
+    // if setTimeout wasn't available but was latter defined
+    if ((cachedSetTimeout === defaultSetTimout || !cachedSetTimeout) && setTimeout) {
+        cachedSetTimeout = setTimeout;
+        return setTimeout(fun, 0);
+    }
+    try {
+        // when when somebody has screwed with setTimeout but no I.E. maddness
+        return cachedSetTimeout(fun, 0);
+    } catch(e){
+        try {
+            // When we are in I.E. but the script has been evaled so I.E. doesn't trust the global object when called normally
+            return cachedSetTimeout.call(null, fun, 0);
+        } catch(e){
+            // same as above but when it's a version of I.E. that must have the global object for 'this', hopfully our context correct otherwise it will throw a global error
+            return cachedSetTimeout.call(this, fun, 0);
+        }
+    }
+
+
+}
+function runClearTimeout(marker) {
+    if (cachedClearTimeout === clearTimeout) {
+        //normal enviroments in sane situations
+        return clearTimeout(marker);
+    }
+    // if clearTimeout wasn't available but was latter defined
+    if ((cachedClearTimeout === defaultClearTimeout || !cachedClearTimeout) && clearTimeout) {
+        cachedClearTimeout = clearTimeout;
+        return clearTimeout(marker);
+    }
+    try {
+        // when when somebody has screwed with setTimeout but no I.E. maddness
+        return cachedClearTimeout(marker);
+    } catch (e){
+        try {
+            // When we are in I.E. but the script has been evaled so I.E. doesn't  trust the global object when called normally
+            return cachedClearTimeout.call(null, marker);
+        } catch (e){
+            // same as above but when it's a version of I.E. that must have the global object for 'this', hopfully our context correct otherwise it will throw a global error.
+            // Some versions of I.E. have different rules for clearTimeout vs setTimeout
+            return cachedClearTimeout.call(this, marker);
+        }
+    }
+
+
+
+}
+var queue = [];
+var draining = false;
+var currentQueue;
+var queueIndex = -1;
+
+function cleanUpNextTick() {
+    if (!draining || !currentQueue) {
+        return;
+    }
+    draining = false;
+    if (currentQueue.length) {
+        queue = currentQueue.concat(queue);
+    } else {
+        queueIndex = -1;
+    }
+    if (queue.length) {
+        drainQueue();
+    }
+}
+
+function drainQueue() {
+    if (draining) {
+        return;
+    }
+    var timeout = runTimeout(cleanUpNextTick);
+    draining = true;
+
+    var len = queue.length;
+    while(len) {
+        currentQueue = queue;
+        queue = [];
+        while (++queueIndex < len) {
+            if (currentQueue) {
+                currentQueue[queueIndex].run();
+            }
+        }
+        queueIndex = -1;
+        len = queue.length;
+    }
+    currentQueue = null;
+    draining = false;
+    runClearTimeout(timeout);
+}
+
+process.nextTick = function (fun) {
+    var args = new Array(arguments.length - 1);
+    if (arguments.length > 1) {
+        for (var i = 1; i < arguments.length; i++) {
+            args[i - 1] = arguments[i];
+        }
+    }
+    queue.push(new Item(fun, args));
+    if (queue.length === 1 && !draining) {
+        runTimeout(drainQueue);
+    }
+};
+
+// v8 likes predictible objects
+function Item(fun, array) {
+    this.fun = fun;
+    this.array = array;
+}
+Item.prototype.run = function () {
+    this.fun.apply(null, this.array);
+};
+process.title = 'browser';
+process.browser = true;
+process.env = {};
+process.argv = [];
+process.version = ''; // empty string to avoid regexp issues
+process.versions = {};
+
+function noop() {}
+
+process.on = noop;
+process.addListener = noop;
+process.once = noop;
+process.off = noop;
+process.removeListener = noop;
+process.removeAllListeners = noop;
+process.emit = noop;
+process.prependListener = noop;
+process.prependOnceListener = noop;
+
+process.listeners = function (name) { return [] }
+
+process.binding = function (name) {
+    throw new Error('process.binding is not supported');
+};
+
+process.cwd = function () { return '/' };
+process.chdir = function (dir) {
+    throw new Error('process.chdir is not supported');
+};
+process.umask = function() { return 0; };
 
 
 /***/ }),

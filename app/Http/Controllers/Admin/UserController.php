@@ -16,12 +16,33 @@ use Illuminate\Validation\Rules;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        // Eager-load relasi lewat kode (Eloquent), bukan raw SQL join.
-        $users = User::with(['role', 'department', 'position'])->orderBy('name')->paginate(15);
+        $search = trim((string) $request->query('search'));
 
-        return view('admin.users.index', compact('users'));
+        // Eager-load relasi lewat kode (Eloquent), bukan raw SQL join.
+        $users = User::with(['role', 'department', 'position'])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('nik', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('name')
+            ->paginate(10)
+            ->appends(['search' => $search]); // link nomor halaman
+
+        // Request AJAX (dari live search / klik pagination lewat JS) cuma butuh
+        // HTML tabel+pagination-nya doang, gak perlu render ulang seluruh halaman
+        // (navbar, sidebar, dst) -- makanya lebih smooth & lebih ringan.
+        if ($request->ajax()) {
+            return response()->json([
+                'html' => view('admin.users._table', compact('users', 'search'))->render(),
+            ]);
+        }
+
+        return view('admin.users.index', compact('users', 'search'));
     }
 
     public function create()
@@ -91,12 +112,14 @@ class UserController extends Controller
             return back()->with('error', 'Kamu tidak bisa menghapus akun kamu sendiri.');
         }
 
-        $conversationIds = Conversation::where('user_one_id', $user->id)
+        // Bersihin juga percakapan & pesan yang melibatkan user ini, biar gak
+        // nyisain data "yatim" yang bikin halaman Live Chat error pas dibuka lagi.
+        $conversationIds = \App\Models\Conversation::where('user_one_id', $user->id)
             ->orWhere('user_two_id', $user->id)
             ->pluck('id');
 
-        Message::whereIn('conversation_id', $conversationIds)->delete();
-        Conversation::whereIn('id', $conversationIds)->delete();
+        \App\Models\Message::whereIn('conversation_id', $conversationIds)->delete();
+        \App\Models\Conversation::whereIn('id', $conversationIds)->delete();
 
         $user->delete();
 

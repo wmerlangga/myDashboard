@@ -50,7 +50,15 @@ class MessageSent implements ShouldBroadcastNow
             'attachment_url' => $this->message->attachmentUrl(),
             'attachment_name' => $this->message->attachment_name,
             'attachment_mime' => $this->message->attachment_mime,
+            'attachment_size_formatted' => $this->message->attachmentSizeFormatted(),
             'is_image' => $this->message->isImageAttachment(),
+            'reply_to' => $this->message->replyTo ? [
+                'id' => $this->message->replyTo->id,
+                'sender_name' => $this->message->replyTo->sender->name,
+                'body' => $this->message->replyTo->body,
+                'is_attachment_only' => empty($this->message->replyTo->body) && $this->message->replyTo->hasAttachment(),
+                'attachment_name' => $this->message->replyTo->attachment_name,
+            ] : null,
         ];
     }
 }

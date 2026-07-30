@@ -9,15 +9,55 @@ use Illuminate\Http\Request;
 
 class MenuController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        // Tampilkan flat tapi berurutan per hierarki (induk lalu anak-anaknya)
-        $parents = Menu::whereNull('parent_id')
-            ->with(['children' => fn ($q) => $q->orderBy('order'), 'roles'])
+        $search = trim((string) $request->query('search'));
+        $query = Menu::whereNull('parent_id')
+            ->with([
+                'roles',
+                'children' => function ($q) {
+                    $q->with('roles')
+                    ->orderBy('order');
+                }
+            ]);
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                ->orWhereHas('children', function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%");
+                });
+            });
+        }
+        $parents = $query
             ->orderBy('order')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
+        // ===========================
+        // Samakan perilaku dengan kode lama
+        // ===========================
+        if ($search !== '') {
+            $parents->getCollection()->transform(function ($parent) use ($search) {
+                $parentMatches = mb_stripos($parent->name, $search) !== false;
+                // Kalau parent tidak cocok,
+                // tampilkan hanya child yang cocok.
+                if (! $parentMatches) {
+                    $parent->setRelation(
+                        'children',
+                        $parent->children->filter(function ($child) use ($search) {
+                            return mb_stripos($child->name, $search) !== false;
+                        })->values()
+                    );
+                }
 
-        return view('admin.menus.index', compact('parents'));
+                return $parent;
+            });
+        }
+        if ($request->ajax()) {
+            return response()->json([
+                'html' => view('admin.menus._table', compact('parents', 'search'))->render(),
+            ]);
+        }
+        return view('admin.menus.index', compact('parents', 'search'));
     }
 
     public function create()

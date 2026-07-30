@@ -9,11 +9,31 @@ use Illuminate\Validation\Rule;
 
 class DepartmentController extends Controller
 {
-    public function index()
-    {
-        $departments = Department::withCount('users')->orderBy('name')->paginate(15);
+    // public function index()
+    // {
+    //     $departments = Department::withCount('users')->orderBy('name')->paginate(15);
 
-        return view('admin.departments.index', compact('departments'));
+    //     return view('admin.departments.index', compact('departments'));
+    // }
+    public function index(Request $request)
+    {
+        $search = trim((string) $request->query('search'));
+ 
+        $departments = Department::withCount('users')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%");
+            })
+            ->orderBy('name')
+            ->paginate(15)
+            ->appends(['search' => $search]);
+ 
+        if ($request->ajax()) {
+            return response()->json([
+                'html' => view('admin.departments._table', compact('departments', 'search'))->render(),
+            ]);
+        }
+ 
+        return view('admin.departments.index', compact('departments', 'search'));
     }
 
     public function store(Request $request)
