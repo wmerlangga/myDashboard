@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class User extends Authenticatable
 {
+    /** Cache hasil canMenu() selama 1 request. */
+    protected $menuAccessCache = [];
+
     use HasFactory, Notifiable;
 
     protected $fillable = [
@@ -71,6 +74,76 @@ class User extends Authenticatable
     public function isAdministrator(): bool
     {
         return $this->role && $this->role->slug === 'administrator';
+    }
+
+    /**
+     * Cek hak akses user ke sebuah menu untuk 1 aksi: add | edit | view | delete.
+     * $menu boleh berupa model Menu, id menu, atau route_name menu.
+     *
+     * - Administrator: selalu boleh.
+     * - Menu belum punya aturan permission: boleh (perilaku lama, cuma dibatasi role),
+     *   kecuali $strict = true -> ditolak.
+     * - Menu sudah punya aturan: dicek berdasarkan departemen + jabatan user.
+     *   Tidak ada baris yang cocok, atau user belum punya departemen/jabatan -> ditolak.
+     */
+    public function canMenu($menu, string $action, bool $strict = false): bool
+    {
+        if ($this->isAdministrator()) {
+            return true;
+        }
+
+        if (! in_array($action, MenuPermission::ACTIONS, true)) {
+            return false;
+        }
+
+        // Hasil lookup di-cache per request, supaya @canmenu di dalam loop tabel
+        // (puluhan baris) gak nembak query berulang-ulang.
+        $key = $menu instanceof Menu ? 'id:'.$menu->id : (is_numeric($menu) ? 'id:'.$menu : 'route:'.$menu);
+
+        if (! array_key_exists($key, $this->menuAccessCache)) {
+            $this->menuAccessCache[$key] = $this->resolveMenuAccess($menu);
+        }
+
+        $info = $this->menuAccessCache[$key];
+
+        // Menu gak ketemu (mis. salah ketik route_name) -> tolak, lebih aman.
+        if ($info === null) {
+            return false;
+        }
+
+        // Menu belum diatur: mode biasa = boleh (perilaku lama), mode strict = ditolak.
+        // Strict dipakai untuk modul sensitif (Karyawan, Departemen) supaya non-admin
+        // gak bisa masuk sebelum admin sengaja memberi akses lewat halaman Permission.
+        if (! $info['controlled']) {
+            return ! $strict;
+        }
+
+        return $info['perm'] ? (bool) $info['perm']->{'can_'.$action} : false;
+    }
+
+    private function resolveMenuAccess($menu): ?array
+    {
+        if (! $menu instanceof Menu) {
+            $menu = is_numeric($menu)
+                ? Menu::find($menu)
+                : Menu::where('route_name', $menu)->first();
+        }
+
+        if (! $menu) {
+            return null;
+        }
+
+        $controlled = $menu->permissions()->exists();
+        $perm = null;
+
+        if ($controlled && $this->department_id && $this->position_id) {
+            $perm = $menu->permissions()
+                ->where('department_id', $this->department_id)
+                ->where('position_id', $this->position_id)
+                ->first();
+        }
+
+        return ['controlled' => $controlled, 'perm' => $perm];
     }
 
     /**

@@ -55,6 +55,8 @@
         </select>
     </div>
 
+    {{-- Role cuma boleh diatur Administrator --}}
+    @if(auth()->user()->isAdministrator())
     <div>
         <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Role Akses Sistem</label>
         <select name="role_id" class="bg-gray-50 border border-gray-300 text-gray-900 rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
@@ -64,6 +66,7 @@
             @endforeach
         </select>
     </div>
+    @endif
 
     <div>
         <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">No. HP (opsional)</label>
@@ -94,7 +97,7 @@
 
 <div class="mt-6 flex justify-end gap-2">
     <a href="{{ route('admin.users.index') }}" class="inline-flex items-center text-white bg-gray-500 hover:bg-gray-600 font-medium rounded-lg text-sm px-5 py-2.5 transition-colors">Batal</a>
-    <button type="submit" class="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg text-sm px-5 py-2.5">
+    <button type="submit" class="text-on-primary bg-primary-500 hover:bg-primary-400 font-medium rounded-lg text-sm px-5 py-2.5">
         Simpan
     </button>
 </div>

@@ -1,19 +1,27 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\Department;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class DepartmentController extends Controller
 {
+    public function __construct()
+    {
+        // Akses dicek lewat menu "Departemen" (route_name admin.departments.index), mode strict.
+        $this->middleware('permission:admin.departments.index,view,strict')->only('index');
+        $this->middleware('permission:admin.departments.index,add,strict')->only('store');
+        $this->middleware('permission:admin.departments.index,edit,strict')->only(['edit', 'update']);
+        $this->middleware('permission:admin.departments.index,delete,strict')->only('destroy');
+    }
+
     // public function index()
     // {
     //     $departments = Department::withCount('users')->orderBy('name')->paginate(15);
 
-    //     return view('admin.departments.index', compact('departments'));
+    //     return view('departments.index', compact('departments'));
     // }
     public function index(Request $request)
     {
@@ -29,11 +37,11 @@ class DepartmentController extends Controller
  
         if ($request->ajax()) {
             return response()->json([
-                'html' => view('admin.departments._table', compact('departments', 'search'))->render(),
+                'html' => view('departments._table', compact('departments', 'search'))->render(),
             ]);
         }
  
-        return view('admin.departments.index', compact('departments', 'search'));
+        return view('departments.index', compact('departments', 'search'));
     }
 
     public function store(Request $request)
@@ -49,7 +57,7 @@ class DepartmentController extends Controller
 
     public function edit(Department $department)
     {
-        return view('admin.departments.edit', compact('department'));
+        return view('departments.edit', compact('department'));
     }
 
     public function update(Request $request, Department $department)

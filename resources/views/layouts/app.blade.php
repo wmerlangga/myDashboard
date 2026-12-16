@@ -17,32 +17,32 @@
     <script src="{{ mix('js/app.js') }}" defer></script>
     @include('partials.theme-init-script')
 </head>
-<body class="bg-gray-200 dark:bg-gray-900">
+<body class="bg-gray-100 dark:bg-gray-900">
 
 {{-- Progress bar tipis di atas, muncul pas pindah halaman / submit form --}}
-<div id="page-loading-bar" class="fixed top-0 left-0 h-1 bg-green-400 z-[9999] opacity-0" style="width:0%"></div>
+<div id="page-loading-bar" class="fixed top-0 left-0 h-1 bg-primary-400 z-[9999] opacity-0" style="width:0%"></div>
 
-<nav class="fixed top-0 z-50 w-full bg-red-600 border-b border-red-600 dark:bg-gray-800 dark:border-gray-700">
+<nav class="fixed top-0 z-50 w-full bg-nav-bg border-b border-nav-border dark:bg-nav-dark-bg dark:border-nav-dark-border">
     <div class="px-3 py-3 lg:px-5 lg:pl-3">
         <div class="flex items-center justify-between">
             <div class="flex items-center justify-start rtl:justify-end">
                 <button id="sidebar-toggle-btn" type="button"
-                        class="inline-flex items-center p-2 text-sm text-white rounded-lg hover:bg-gray-100 hover:text-red-500 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600">
+                        class="inline-flex items-center p-2 text-sm text-nav-text rounded-lg hover:bg-nav-hover hover:text-nav-accent focus:outline-none focus:ring-2 focus:ring-nav-accent/50 dark:text-nav-dark-text dark:hover:bg-nav-dark-hover dark:hover:text-nav-dark-accent dark:focus:ring-nav-dark-accent/50">
                     <span class="sr-only">Buka/tutup sidebar</span>
                     <i class="fa-solid fa-bars w-5 text-center"></i>
                 </button>
                 <a href="{{ route('dashboard') }}" class="flex ms-2 md:me-24">
-                    <span class="self-center text-lg font-semibold text-white whitespace-nowrap dark:text-white">{{ config('app.name', 'Dashboard') }}</span>
+                    <span class="self-center text-lg font-semibold text-nav-accent dark:text-nav-dark-accent whitespace-nowrap">{{ config('app.name', 'Dashboard') }}</span>
                 </a>
             </div>
             <div class="flex items-center">
                 @include('partials.theme-toggle-button')
 
-                <a href="{{ route('chat.index') }}" class="relative inline-flex items-center p-2.5 text-white hover:bg-gray-100 hover:text-red-500 rounded-lg dark:text-gray-400 dark:hover:bg-gray-700">
+                <a href="{{ route('chat.index') }}" class="relative inline-flex items-center p-2.5 text-nav-text hover:bg-nav-hover hover:text-nav-accent rounded-lg dark:text-nav-dark-text dark:hover:bg-nav-dark-hover dark:hover:text-nav-dark-accent">
                     <span class="sr-only">Live Chat</span>
                     <i class="fa-solid fa-comment-dots w-5 text-center"></i>
                     <span id="chat-unread-badge"
-                        class="{{ ($unreadChatCount ?? 0) > 0 ? '' : 'hidden' }} absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[1.5rem] h-6 px-1 text-sm font-bold text-white bg-red-500 border-2 border-white dark:border-gray-800 rounded-full">{{ ($unreadChatCount ?? 0) > 99 ? '99+' : ($unreadChatCount ?? 0) }}
+                        class="{{ ($unreadChatCount ?? 0) > 0 ? '' : 'hidden' }} absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[1.5rem] h-6 px-1 text-sm font-bold text-white bg-red-500 border-2 border-nav-bg dark:border-nav-dark-bg rounded-full">{{ ($unreadChatCount ?? 0) > 99 ? '99+' : ($unreadChatCount ?? 0) }}
                     </span>
                 </a>
 
@@ -50,7 +50,7 @@
                     <div>
                         <button type="button" class="flex text-sm bg-gray-800 rounded-full focus:ring-4 focus:ring-gray-300 dark:focus:ring-gray-600" aria-expanded="false" data-dropdown-toggle="dropdown-user">
                             <span class="sr-only">Buka menu user</span>
-                            <span class="w-8 h-8 rounded-full bg-amber-00 text-white flex items-center justify-center font-semibold">
+                            <span class="w-8 h-8 rounded-full bg-primary-500 text-on-primary flex items-center justify-center font-semibold">
                                 {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
                             </span>
                         </button>
@@ -60,7 +60,7 @@
                             <p class="text-sm text-gray-900 dark:text-white" role="none">{{ auth()->user()->name ?? '' }}</p>
                             <p class="text-sm font-medium text-gray-500 truncate dark:text-gray-300" role="none">NIK: {{ auth()->user()->nik ?? '' }}</p>
                             @if(auth()->user()->role)
-                                <p class="text-xs font-medium text-green-500 dark:text-indigo-400 mt-1" role="none">{{ auth()->user()->role->name }}</p>
+                                <p class="text-xs font-medium text-primary-700 dark:text-primary-400 mt-1" role="none">{{ auth()->user()->role->name }}</p>
                             @endif
                         </div>
                         <ul class="py-1" role="none">
@@ -85,8 +85,8 @@
     </div>
 </nav>
 
-<aside id="app-sidebar" class="fixed top-0 left-0 z-40 w-64 h-screen pt-14 transition-transform -translate-x-full bg-gray-800 border-r border-gray-700" aria-label="Sidebar">
-    <div class="h-full px-3 pb-4 overflow-y-auto bg-gray-800">
+<aside id="app-sidebar" class="fixed top-0 left-0 z-40 w-64 h-screen pt-14 transition-transform -translate-x-full bg-side-bg border-r border-side-border dark:bg-side-dark-bg dark:border-side-dark-border" aria-label="Sidebar">
+    <div class="h-full px-3 pb-4 overflow-y-auto bg-side-bg dark:bg-side-dark-bg">
         <ul class="space-y-2 font-medium mt-5">
             @foreach($menus ?? [] as $menu)
                 @include('partials.menu-item', ['item' => $menu])

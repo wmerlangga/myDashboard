@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\Menu;
 use App\Models\Role;
 use Illuminate\Http\Request;
@@ -54,10 +53,10 @@ class MenuController extends Controller
         }
         if ($request->ajax()) {
             return response()->json([
-                'html' => view('admin.menus._table', compact('parents', 'search'))->render(),
+                'html' => view('menus._table', compact('parents', 'search'))->render(),
             ]);
         }
-        return view('admin.menus.index', compact('parents', 'search'));
+        return view('menus.index', compact('parents', 'search'));
     }
 
     public function create()
@@ -65,7 +64,7 @@ class MenuController extends Controller
         $menus = Menu::whereNull('parent_id')->orderBy('order')->get();
         $roles = Role::orderBy('name')->get();
 
-        return view('admin.menus.create', compact('menus', 'roles'));
+        return view('menus.create', compact('menus', 'roles'));
     }
 
     public function store(Request $request)
@@ -84,7 +83,7 @@ class MenuController extends Controller
         $roles = Role::orderBy('name')->get();
         $selectedRoles = $menu->roles()->pluck('roles.id')->toArray();
 
-        return view('admin.menus.edit', compact('menu', 'menus', 'roles', 'selectedRoles'));
+        return view('menus.edit', compact('menu', 'menus', 'roles', 'selectedRoles'));
     }
 
     public function update(Request $request, Menu $menu)

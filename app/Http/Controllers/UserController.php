@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Department;
 use App\Models\Message;
@@ -16,6 +15,34 @@ use Illuminate\Validation\Rules;
 
 class UserController extends Controller
 {
+    public function __construct()
+    {
+        // Akses dicek lewat menu "Karyawan" (route_name admin.users.index), mode strict.
+        $this->middleware('permission:admin.users.index,view,strict')->only('index');
+        $this->middleware('permission:admin.users.index,add,strict')->only(['create', 'store']);
+        $this->middleware('permission:admin.users.index,edit,strict')->only(['edit', 'update']);
+        $this->middleware('permission:admin.users.index,delete,strict')->only('destroy');
+    }
+
+    /**
+     * Cuma Administrator yang boleh menentukan role. Non-admin yang punya akses Karyawan
+     * gak boleh menaikkan role (dirinya atau orang lain) jadi Administrator.
+     */
+    private function canAssignRole(): bool
+    {
+        return auth()->user()->isAdministrator();
+    }
+
+    /**
+     * Non-admin gak boleh menyentuh akun Administrator (edit/ganti password/hapus).
+     */
+    private function guardAdministratorTarget(User $user): void
+    {
+        if (! auth()->user()->isAdministrator() && $user->isAdministrator()) {
+            abort(403, 'Hanya Administrator yang boleh mengelola akun Administrator.');
+        }
+    }
+
     public function index(Request $request)
     {
         $search = trim((string) $request->query('search'));
@@ -38,11 +65,11 @@ class UserController extends Controller
         // (navbar, sidebar, dst) -- makanya lebih smooth & lebih ringan.
         if ($request->ajax()) {
             return response()->json([
-                'html' => view('admin.users._table', compact('users', 'search'))->render(),
+                'html' => view('users._table', compact('users', 'search'))->render(),
             ]);
         }
 
-        return view('admin.users.index', compact('users', 'search'));
+        return view('users.index', compact('users', 'search'));
     }
 
     public function create()
@@ -51,7 +78,7 @@ class UserController extends Controller
         $departments = Department::orderBy('name')->get();
         $positions = Position::orderBy('name')->get();
 
-        return view('admin.users.create', compact('roles', 'departments', 'positions'));
+        return view('users.create', compact('roles', 'departments', 'positions'));
     }
 
     public function store(Request $request)
@@ -63,7 +90,9 @@ class UserController extends Controller
             'nik' => $data['nik'],
             'email' => $data['email'] ?? null,
             'password' => Hash::make($data['password']),
-            'role_id' => $data['role_id'] ?? null,
+            'role_id' => $this->canAssignRole()
+                ? ($data['role_id'] ?? null)
+                : optional(Role::where('slug', 'guest')->first())->id,
             'department_id' => $data['department_id'] ?? null,
             'position_id' => $data['position_id'] ?? null,
             'phone' => $data['phone'] ?? null,
@@ -76,21 +105,27 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
+        $this->guardAdministratorTarget($user);
+
         $roles = Role::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
         $positions = Position::orderBy('name')->get();
 
-        return view('admin.users.edit', compact('user', 'roles', 'departments', 'positions'));
+        return view('users.edit', compact('user', 'roles', 'departments', 'positions'));
     }
 
     public function update(Request $request, User $user)
     {
+        $this->guardAdministratorTarget($user);
+
         $data = $this->validated($request, $user->id);
 
         $user->name = $data['name'];
         $user->nik = $data['nik'];
         $user->email = $data['email'] ?? null;
-        $user->role_id = $data['role_id'] ?? null;
+        if ($this->canAssignRole()) {
+            $user->role_id = $data['role_id'] ?? null;
+        }
         $user->department_id = $data['department_id'] ?? null;
         $user->position_id = $data['position_id'] ?? null;
         $user->phone = $data['phone'] ?? null;
@@ -108,6 +143,8 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user)
     {
+        $this->guardAdministratorTarget($user);
+
         if ($request->user()->id === $user->id) {
             return back()->with('error', 'Kamu tidak bisa menghapus akun kamu sendiri.');
         }

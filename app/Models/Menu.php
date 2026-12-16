@@ -52,13 +52,24 @@ class Menu extends Model
     }
 
     /**
+     * Aturan permission per departemen x jabatan untuk menu ini (add/edit/view/delete).
+     * Kalau kosong = menu belum diatur, perilakunya sama seperti dulu (cuma dibatasi role).
+     */
+    public function permissions()
+    {
+        return $this->hasMany(MenuPermission::class);
+    }
+
+    /**
      * Filter menu yang boleh dilihat oleh $user tertentu:
      * - Menu tanpa role ditandai -> boleh dilihat siapa aja yang login
      * - Menu dengan role ditandai -> hanya boleh dilihat user dengan role yang cocok
+     * - Menu yang sudah diatur permission-nya -> user harus punya hak Preview di departemen + jabatannya
      */
     public function scopeVisibleTo($query, $user)
     {
-        return $query->where(function ($q) use ($user) {
+        // 1) Filter role (perilaku lama)
+        $query->where(function ($q) use ($user) {
             $q->whereDoesntHave('roles');
 
             if ($user && $user->role_id) {
@@ -67,6 +78,25 @@ class Menu extends Model
                 });
             }
         });
+
+        // 2) Filter permission departemen + jabatan. Administrator bypass.
+        //    - Menu yang belum punya aturan permission -> lolos (sama seperti dulu)
+        //    - Menu yang sudah punya aturan -> user harus punya can_view di kombinasi departemen + jabatannya
+        if (! ($user && $user->isAdministrator())) {
+            $query->where(function ($q) use ($user) {
+                $q->whereDoesntHave('permissions');
+
+                if ($user && $user->department_id && $user->position_id) {
+                    $q->orWhereHas('permissions', function ($q2) use ($user) {
+                        $q2->where('department_id', $user->department_id)
+                            ->where('position_id', $user->position_id)
+                            ->where('can_view', true);
+                    });
+                }
+            });
+        }
+
+        return $query;
     }
 
     /**

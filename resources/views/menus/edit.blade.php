@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Tambah User / Karyawan')
+@section('title', 'Edit Menu')
 
 @section('content')
     <div class="p-4 bg-white dark:bg-gray-800 rounded-lg shadow max-w-3xl">
-        <form action="{{ route('admin.users.store') }}" method="POST">
-            @include('admin.users._form')
+        <form action="{{ route('admin.menus.update', $menu) }}" method="POST">
+            @include('menus._form')
         </form>
     </div>
 @endsection

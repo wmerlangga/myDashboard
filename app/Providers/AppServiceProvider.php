@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use App\Models\Menu;
 use App\Models\Message;
@@ -16,6 +17,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot()
     {
+        // @canmenu('route.menu', 'delete') ... @endcanmenu
+        // Param ke-3 opsional (true = strict, sama seperti middleware 'permission:...,strict').
+        Blade::if('canmenu', function ($menu, $action, $strict = false) {
+            $user = auth()->user();
+
+            return $user && $user->canMenu($menu, $action, (bool) $strict);
+        });
+
         // Bagikan data menu sidebar (nested + terfilter sesuai role user) ke semua view yang pakai layouts.app
         View::composer('layouts.app', function ($view) {
             $user = auth()->user();

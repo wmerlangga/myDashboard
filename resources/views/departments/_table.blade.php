@@ -1,7 +1,7 @@
 @if($search !== '')
     <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
         Hasil pencarian "<span class="font-medium">{{ $search }}</span>" -- {{ $departments->total() }} departemen ditemukan.
-        <a href="{{ route('admin.departments.index') }}" data-ajax-reset class="text-indigo-600 dark:text-indigo-400 hover:underline">Reset</a>
+        <a href="{{ route('admin.departments.index') }}" data-ajax-reset class="text-primary-700 dark:text-primary-400 hover:underline">Reset</a>
     </p>
 @endif
 
@@ -20,11 +20,15 @@
                     <td class="sticky left-0 z-10 bg-white dark:bg-gray-800 px-6 py-4 font-medium text-gray-900 dark:text-white shadow-[1px_0_0_0_rgba(0,0,0,0.1)] whitespace-nowrap">{{ $department->name }}</td>
                     <td class="whitespace-nowrap px-6 py-4 text-gray-500 dark:text-gray-400">{{ $department->users_count }}</td>
                     <td class="whitespace-nowrap px-6 py-4 text-right space-x-2">
-                        <a href="{{ route('admin.departments.edit', $department) }}" class="font-medium text-amber-600 dark:text-amber-400 hover:underline">Edit</a>
-                        <form action="{{ route('admin.departments.destroy', $department) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus departemen ini?')">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="font-medium text-red-600 dark:text-red-500 hover:underline">Hapus</button>
-                        </form>
+                        @canmenu('admin.departments.index', 'edit', true)
+                            <a href="{{ route('admin.departments.edit', $department) }}" class="font-medium text-primary-700 dark:text-primary-400 hover:underline">Edit</a>
+                        @endcanmenu
+                        @canmenu('admin.departments.index', 'delete', true)
+                            <form action="{{ route('admin.departments.destroy', $department) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus departemen ini?')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="font-medium text-red-600 dark:text-red-500 hover:underline">Hapus</button>
+                            </form>
+                        @endcanmenu
                     </td>
                 </tr>
             @empty

@@ -56,7 +56,7 @@
                        value="{{ $paginator->currentPage() }}"
                        class="w-16 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-sm rounded-md p-1.5 text-center">
                 <span class="text-sm text-gray-500 dark:text-gray-400">/ {{ $paginator->lastPage() }}</span>
-                <button type="submit" class="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline px-1">Go</button>
+                <button type="submit" class="text-sm font-medium text-primary-700 dark:text-primary-400 hover:underline px-1">Go</button>
             </form>
 
             <span class="relative z-0 inline-flex shadow-sm rounded-md">
@@ -87,7 +87,7 @@
                         @foreach ($element as $page => $url)
                             @if ($page == $paginator->currentPage())
                                 <span aria-current="page">
-                                    <span class="relative inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-blue-600 cursor-default leading-5">{{ $page }}</span>
+                                    <span class="relative inline-flex items-center px-4 py-2 text-sm font-medium text-on-primary bg-primary-500 border border-primary-500 cursor-default leading-5">{{ $page }}</span>
                                 </span>
                             @else
                                 <a href="{{ $url }}" class="relative inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 leading-5 hover:bg-gray-50 dark:hover:bg-gray-600" aria-label="Go to page {{ $page }}">

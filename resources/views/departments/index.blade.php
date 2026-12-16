@@ -20,17 +20,20 @@
             <input type="text" value="{{ $search }}" data-ajax-table-search="department-table-wrapper" placeholder="Cari departemen..."
                    class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full ps-9 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
         </div>
+        @canmenu('admin.departments.index', 'add', true)
         <button data-modal-target="modal-tambah-departemen" data-modal-toggle="modal-tambah-departemen" type="button"
-                class="inline-flex items-center gap-2 text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg text-sm px-4 py-2">
+                class="inline-flex items-center gap-2 text-on-primary bg-primary-500 hover:bg-primary-400 font-medium rounded-lg text-sm px-4 py-2">
             <i class="fa-solid fa-plus"></i> Departemen
         </button>
+        @endcanmenu
     </div>
     
 
     <div id="department-table-wrapper" data-ajax-table>
-        @include('admin.departments._table', ['departments' => $departments, 'search' => $search])
+        @include('departments._table', ['departments' => $departments, 'search' => $search])
     </div>
 
+    @canmenu('admin.departments.index', 'add', true)
     {{-- Modal Flowbite: Tambah Departemen --}}
     <div id="modal-tambah-departemen" tabindex="-1" aria-hidden="true"
          class="{{ $errors->any() ? 'flex' : 'hidden' }} overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
@@ -52,10 +55,11 @@
                                class="bg-gray-50 border border-gray-300 text-gray-900 rounded-lg block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white">
                     </div>
                     <div class="flex items-center p-4 md:p-5 border-t border-gray-200 rounded-b dark:border-gray-600">
-                        <button type="submit" class="text-white w-full bg-blue-600 hover:bg-blue-700 font-medium rounded-lg text-sm px-5 py-2.5">Simpan</button>
+                        <button type="submit" class="text-on-primary w-full bg-primary-500 hover:bg-primary-400 font-medium rounded-lg text-sm px-5 py-2.5">Simpan</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
+    @endcanmenu
 @endsection

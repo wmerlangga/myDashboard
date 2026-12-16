@@ -21,16 +21,18 @@
                 class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full ps-9 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
         </div>
 
+        @canmenu('admin.users.index', 'add', true)
         <a href="{{ route('admin.users.create') }}"
-        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm px-4 py-2.5 whitespace-nowrap shrink-0">
+        class="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-400 text-on-primary font-medium rounded-lg text-sm px-4 py-2.5 whitespace-nowrap shrink-0">
             <i class="fa-solid fa-plus"></i>
             <span class="hidden sm:inline">Tambah User</span>
             <span class="sm:hidden">User</span>
         </a>
+        @endcanmenu
     </div>
 
     {{-- data-ajax-table: diurus otomatis lewat logic generic di resources/js/app.js --}}
     <div id="user-table-wrapper" data-ajax-table>
-        @include('admin.users._table', ['users' => $users, 'search' => $search])
+        @include('users._table', ['users' => $users, 'search' => $search])
     </div>
 @endsection
