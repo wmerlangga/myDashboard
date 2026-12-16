@@ -71,7 +71,10 @@
                             @endif
                         </td>
                         <td class="whitespace-nowrap px-6 py-4 text-right space-x-2">
+<<<<<<< HEAD:resources/views/menus/_table.blade.php
                             <a href="{{ route('admin.menus.permissions.edit', $child) }}" class="font-medium text-gray-700 dark:text-gray-300 hover:underline"><i class="fa-solid fa-user-shield"></i> Permission</a>
+=======
+>>>>>>> 3843cf51a8b2be7b4799d6c7de1acc7b4b693bc1:resources/views/admin/menus/_table.blade.php
                             <a href="{{ route('admin.menus.edit', $child) }}" class="font-medium text-primary-700 dark:text-primary-400 hover:underline">Edit</a>
                             <form action="{{ route('admin.menus.destroy', $child) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus menu ini?')">
                                 @csrf @method('DELETE')
