@@ -22,7 +22,7 @@
         </div>
 
         <a href="{{ route('admin.users.create') }}"
-        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm px-4 py-2.5 whitespace-nowrap shrink-0">
+        class="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-400 text-on-primary font-medium rounded-lg text-sm px-4 py-2.5 whitespace-nowrap shrink-0">
             <i class="fa-solid fa-plus"></i>
             <span class="hidden sm:inline">Tambah User</span>
             <span class="sm:hidden">User</span>

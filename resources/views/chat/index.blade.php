@@ -20,7 +20,7 @@
                 <li>
                     <button type="button" data-user-id="{{ $contact['user']->id }}" data-user-name="{{ $contact['user']->name }}"
                             class="chat-contact-row w-full flex items-center gap-3 p-3 hover:bg-gray-50 dark:hover:bg-gray-700 text-left border-b border-gray-100 dark:border-gray-700">
-                        <span class="w-9 h-9 rounded-full bg-indigo-500 text-white flex items-center justify-center font-semibold shrink-0">
+                        <span class="w-9 h-9 rounded-full bg-primary-500 text-on-primary flex items-center justify-center font-semibold shrink-0">
                             {{ strtoupper(substr($contact['user']->name, 0, 1)) }}
                         </span>
                         <span class="flex-1 min-w-0">
@@ -54,8 +54,8 @@
         <form id="chat-form" class="border-t border-gray-200 dark:border-gray-700 hidden">
             {{-- Banner "membalas pesan X", muncul kalau lagi mode Reply --}}
             <div id="chat-reply-banner" class="hidden items-start gap-2 px-3 pt-3">
-                <div class="flex-1 min-w-0 border-l-4 border-indigo-500 bg-gray-50 dark:bg-gray-700/60 rounded-r-lg px-2.5 py-1.5">
-                    <p class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Membalas <span id="chat-reply-name"></span></p>
+                <div class="flex-1 min-w-0 border-l-4 border-primary-500 bg-gray-50 dark:bg-gray-700/60 rounded-r-lg px-2.5 py-1.5">
+                    <p class="text-xs font-semibold text-primary-700 dark:text-primary-400">Membalas <span id="chat-reply-name"></span></p>
                     <p id="chat-reply-snippet" class="text-xs text-gray-500 dark:text-gray-400 truncate"></p>
                 </div>
                 <button type="button" id="chat-reply-cancel" class="text-gray-400 hover:text-red-500 w-6 h-6 inline-flex items-center justify-center shrink-0">
@@ -77,12 +77,12 @@
                 <input type="file" id="chat-attachment-input" class="hidden"
                        accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt">
                 <button type="button" id="chat-attachment-btn" title="Lampirkan file/gambar"
-                        class="text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg w-10 h-10 inline-flex items-center justify-center shrink-0">
+                        class="text-gray-500 hover:text-primary-700 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg w-10 h-10 inline-flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-paperclip"></i>
                 </button>
                 <textarea id="chat-body-input" rows="1" placeholder="Tulis pesan..." autocomplete="off"
                           class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 rounded-lg p-2.5 resize-none leading-5 dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
-                <button type="submit" class="text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg px-4 py-2.5 shrink-0">
+                <button type="submit" class="text-on-primary bg-primary-500 hover:bg-primary-400 rounded-lg px-4 py-2.5 shrink-0">
                     <i class="fa-solid fa-paper-plane"></i>
                 </button>
             </div>
@@ -104,7 +104,7 @@
                 <li>
                     <button type="button" data-user-id="{{ $contact['user']->id }}"
                             class="chat-forward-contact-row w-full flex items-center gap-3 p-2.5 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg text-left">
-                        <span class="w-8 h-8 rounded-full bg-indigo-500 text-white flex items-center justify-center text-sm font-semibold shrink-0">
+                        <span class="w-8 h-8 rounded-full bg-primary-500 text-on-primary flex items-center justify-center text-sm font-semibold shrink-0">
                             {{ strtoupper(substr($contact['user']->name, 0, 1)) }}
                         </span>
                         <span class="font-medium text-gray-900 dark:text-white truncate">{{ $contact['user']->name }}</span>
@@ -234,10 +234,10 @@ document.addEventListener('DOMContentLoaded', function () {
     // di atas warna bubble, bukan cuma opacity) + border kiri warna aksen yang beda
     // dari teks, biar keliatan jelas ini "kotak referensi", bukan bagian dari pesan baru.
     var boxClasses = msg.is_mine
-        ? 'bg-black/15 border-indigo-200'
-        : 'bg-black/5 dark:bg-black/20 border-indigo-500';
-    var nameClasses = msg.is_mine ? 'text-indigo-100' : 'text-indigo-600 dark:text-indigo-400';
-    var snippetClasses = msg.is_mine ? 'text-indigo-50/80' : 'text-gray-500 dark:text-gray-400';
+        ? 'bg-black/10 border-secondary-900/60'
+        : 'bg-black/5 dark:bg-black/20 border-primary-500';
+    var nameClasses = msg.is_mine ? 'text-on-primary/80' : 'text-primary-700 dark:text-primary-400';
+    var snippetClasses = msg.is_mine ? 'text-on-primary/70' : 'text-gray-500 dark:text-gray-400';
 
     return '<div class="mb-1.5 pl-2.5 py-1 border-l-4 rounded-r ' + boxClasses + '">' +
         '<p class="text-xs font-semibold ' + nameClasses + '">' + escapeHtml(msg.reply_to.sender_name || '') + '</p>' +
@@ -278,9 +278,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function tickIconHtml(isRead) {
         if (isRead) {
-            return '<i class="fa-solid fa-check-double text-sky-300" title="Sudah dibaca"></i>';
+            return '<i class="fa-solid fa-check-double text-secondary-900" title="Sudah dibaca"></i>';
         }
-        return '<i class="fa-solid fa-check text-indigo-200" title="Terkirim"></i>';
+        return '<i class="fa-solid fa-check text-on-primary/50" title="Terkirim"></i>';
     }
 
     function initialLetter(name) {
@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (msg.id) wrapper.dataset.messageId = msg.id;
         wrapper.dataset.mine = msg.is_mine ? '1' : '0';
 
-        var avatarHtml = '<span class="w-8 h-8 shrink-0 rounded-full bg-indigo-500 text-white flex items-center justify-center text-xs font-semibold">' +
+        var avatarHtml = '<span class="w-8 h-8 shrink-0 rounded-full bg-primary-500 text-on-primary flex items-center justify-center text-xs font-semibold">' +
             initialLetter(msg.sender_name) + '</span>';
 
         var bubbleShape = msg.is_mine ? 'rounded-s-xl rounded-ee-xl' : 'rounded-e-xl rounded-es-xl';
@@ -316,7 +316,7 @@ document.addEventListener('DOMContentLoaded', function () {
             (msg.is_mine ? menuHtml : '') +
             (msg.is_mine ? '' : avatarHtml) +
             '<div class="flex flex-col max-w-[75%] sm:max-w-xs lg:max-w-md leading-1.5 p-3 text-sm ' + bubbleShape + ' ' +
-            (msg.is_mine ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-700 dark:text-white text-gray-900') +
+            (msg.is_mine ? 'bg-primary-500 text-on-primary' : 'bg-gray-100 dark:bg-gray-700 dark:text-on-primary text-gray-900') +
             '">' +
             '<div class="flex items-center justify-between gap-2 mb-1">' +
                 '<span class="chat-msg-name flex-1 min-w-0 truncate text-xs font-semibold opacity-90"></span>' +

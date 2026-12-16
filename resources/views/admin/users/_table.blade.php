@@ -1,7 +1,7 @@
 @if($search !== '')
     <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
         Hasil pencarian "<span class="font-medium">{{ $search }}</span>" -- {{ $users->total() }} user ditemukan.
-        <a href="{{ route('admin.users.index') }}" data-ajax-reset class="text-indigo-600 dark:text-indigo-400 hover:underline">Reset</a>
+        <a href="{{ route('admin.users.index') }}" data-ajax-reset class="text-primary-700 dark:text-primary-400 hover:underline">Reset</a>
     </p>
 @endif
 
@@ -32,7 +32,7 @@
                         @endif
                     </td>
                     <td class="whitespace-nowrap px-6 py-4 text-right space-x-2">
-                        <a href="{{ route('admin.users.edit', $user) }}" class="font-medium text-amber-600 dark:text-amber-400 hover:underline">Edit</a>
+                        <a href="{{ route('admin.users.edit', $user) }}" class="font-medium text-primary-700 dark:text-primary-400 hover:underline">Edit</a>
                         @if($user->id !== auth()->id())
                             <form action="{{ route('admin.users.destroy', $user) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus user ini?')">
                                 @csrf @method('DELETE')

@@ -10,7 +10,7 @@
     <script src="{{ mix('js/app.js') }}" defer></script>
     @include('partials.theme-init-script')
 </head>
-<body class="bg-gray-50 dark:bg-gray-900">
+<body class="bg-gray-100 dark:bg-gray-900">
 <div class="absolute top-4 right-4">
     @include('partials.theme-toggle-button')
 </div>

@@ -20,7 +20,7 @@
             <input type="text" data-table-search="table-menus" placeholder="Cari menu..."
                     class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full ps-9 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
         </div>
-        <a href="{{ route('admin.menus.create') }}" class="inline-flex items-center gap-2 text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg text-sm px-4 py-2 whitespace-nowrap">
+        <a href="{{ route('admin.menus.create') }}" class="inline-flex items-center gap-2 text-on-primary bg-primary-500 hover:bg-primary-400 font-medium rounded-lg text-sm px-4 py-2 whitespace-nowrap">
             <i class="fa-solid fa-plus"></i> Tambah Menu
         </a>
     </div>
@@ -60,7 +60,7 @@
                             @endif
                         </td>
                         <td class="whitespace-nowrap px-6 py-4 text-right space-x-2">
-                            <a href="{{ route('admin.menus.edit', $parent) }}" class="font-medium text-amber-600 dark:text-amber-400 hover:underline">Edit</a>
+                            <a href="{{ route('admin.menus.edit', $parent) }}" class="font-medium text-primary-700 dark:text-primary-400 hover:underline">Edit</a>
                             <form action="{{ route('admin.menus.destroy', $parent) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus menu ini?')">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="font-medium text-red-600 dark:text-red-500 hover:underline">Hapus</button>
@@ -90,7 +90,7 @@
                                 @endif
                             </td>
                             <td class="whitespace-nowrap px-6 py-4 text-right space-x-2">
-                                <a href="{{ route('admin.menus.edit', $child) }}" class="font-medium text-amber-600 dark:text-amber-400 hover:underline">Edit</a>
+                                <a href="{{ route('admin.menus.edit', $child) }}" class="font-medium text-primary-700 dark:text-primary-400 hover:underline">Edit</a>
                                 <form action="{{ route('admin.menus.destroy', $child) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus menu ini?')">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="font-medium text-red-600 dark:text-red-500 hover:underline">Hapus</button>
