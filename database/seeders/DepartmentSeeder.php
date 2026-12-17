@@ -9,8 +9,17 @@ class DepartmentSeeder extends Seeder
 {
     public function run()
     {
-        foreach (['IT', 'HRD', 'Finance', 'Marketing', 'Operasional'] as $name) {
-            Department::updateOrCreate(['name' => $name]);
+        $departments = [
+            'IT' => false,
+            'HRD' => false,
+            'Finance' => false,
+            'Marketing' => false,
+            'Operasional' => false,
+            'SATARA' => true,
+        ];
+
+        foreach ($departments as $name => $isCompanyLevel) {
+            Department::updateOrCreate(['name' => $name], ['is_company_level' => $isCompanyLevel]);
         }
     }
 }

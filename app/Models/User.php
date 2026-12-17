@@ -121,6 +121,8 @@ class User extends Authenticatable
         return $info['perm'] ? (bool) $info['perm']->{'can_'.$action} : false;
     }
 
+    
+
     private function resolveMenuAccess($menu): ?array
     {
         if (! $menu instanceof Menu) {
@@ -139,6 +141,13 @@ class User extends Authenticatable
         if ($controlled && $this->department_id && $this->position_id) {
             $perm = $menu->permissions()
                 ->where('department_id', $this->department_id)
+                ->where('position_id', $this->position_id)
+                ->first();
+        }
+
+        if ($controlled && $departmentId !== null && $this->position_id) {
+            $perm = $menu->permissions()
+                ->where('department_id', $departmentId)
                 ->where('position_id', $this->position_id)
                 ->first();
         }

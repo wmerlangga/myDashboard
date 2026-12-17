@@ -7,312 +7,88 @@ use App\Models\Position;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
+    /** [nik, name, email] */
+    private const USERS = [
+        ['wm', 'wm', 'admin@example.com'],
+        ['akbar', 'Akbar Hossam Delmiro', 'akbar@example.com'],
+        ['erlangga', 'Erlangga Wahyu Murti', 'wmerlangga@example.com'],
+        ['wahyu', 'wahyu', 'wahyu@example.com'],
+        ['murti', 'murti', 'murti@example.com'],
+        ['yusuf', 'Yusuf Maulana', 'ymaulana@example.com'],
+        ['bagus', 'Muhamad Bagus Pratama', 'bagus@example.com'],
+        ['opik', 'Taufik Miladi', 'opik@example.com'],
+        ['azam', 'Rifqi Azam', 'azam@example.com'],
+        ['farid', 'Farid Nur Afrizal', 'farid@example.com'],
+        ['amin', 'Fitter Thia Armando', 'amin@example.com'],
+        ['fredy1', 'Fredy Kusuma Nugraha', 'fredy1@example.com'],
+        ['fredy2', 'Fredy Kusuma Nugraha', 'fredy2@example.com'],
+        ['fredy3', 'Fredy Kusuma Nugraha', 'fredy3@example.com'],
+        ['fredy4', 'Fredy Kusuma Nugraha', 'fredy4@example.com'],
+        ['fredy5', 'Fredy Kusuma Nugraha', 'fredy5@example.com'],
+        ['fredy6', 'Fredy Kusuma Nugraha', 'fredy6@example.com'],
+        ['fredy7', 'Fredy Kusuma Nugraha', 'fredy7@example.com'],
+        ['fredy8', 'Fredy Kusuma Nugraha', 'fredy8@example.com'],
+        ['fredy9', 'Fredy Kusuma Nugraha', 'fredy9@example.com'],
+        ['fredy10', 'Fredy Kusuma Nugraha', 'fredy10@example.com'],
+        ['fredy11', 'Fredy Kusuma Nugraha', 'fredy11@example.com'],
+        ['fredy12', 'Fredy Kusuma Nugraha', 'fredy12@example.com'],
+        ['fredy13', 'Fredy Kusuma Nugraha', 'fredy13@example.com'],
+        ['fredy14', 'Fredy Kusuma Nugraha', 'fredy14@example.com'],
+        ['fredy15', 'Fredy Kusuma Nugraha', 'fredy15@example.com'],
+        ['fredy16', 'Fredy Kusuma Nugraha', 'fredy16@example.com'],
+    ];
+
     public function run()
     {
-        $administrator = Role::where('slug', 'administrator')->first();
-        $it = Department::where('name', 'IT')->first();
-        $generalManager = Position::where('name', 'General Manager')->first();
+        $administratorRoleId = optional(Role::where('slug', 'administrator')->first())->id;
+        $guestRoleId = optional(Role::where('slug', 'guest')->first())->id;
 
-        User::updateOrCreate(
-            ['nik' => 'wm'],
-            [
-                'name' => 'wm',
-                'email' => 'admin@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'akbar'],
-            [
-                'name' => 'Akbar Hossam Delmiro',
-                'email' => 'akbar@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'erlangga'],
-            [
-                'name' => 'Erlangga Wahyu Murti',
-                'email' => 'wmerlangga@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'wahyu'],
-            [
-                'name' => 'wahyu',
-                'email' => 'wahyu@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'murti'],
-            [
-                'name' => 'murti',
-                'email' => 'murti@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'yusuf'],
-            [
-                'name' => 'Yusuf Maulana',
-                'email' => 'ymaulana@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'bagus'],
-            [
-                'name' => 'Muhamad Bagus Pratama',
-                'email' => 'bagus@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'opik'],
-            [
-                'name' => 'Taufik Miladi',
-                'email' => 'opik@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'azam'],
-            [
-                'name' => 'Rifqi Azam',
-                'email' => 'azam@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'farid'],
-            [
-                'name' => 'Farid Nur Afrizal',
-                'email' => 'farid@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'amin'],
-            [
-                'name' => 'Fitter Thia Armando',
-                'email' => 'amin@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy1'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy1@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy2'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy2@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy3'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy3@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy4'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy4@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy5'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy5@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy6'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy6@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy7'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy7@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy8'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy8@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy9'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy9@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy10'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy10@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy11'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy11@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy12'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy12@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy13'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy13@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy14'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy14@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy15'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy15@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
-        User::updateOrCreate(
-            ['nik' => 'fredy16'],
-            [
-                'name' => 'Fredy Kusuma Nugraha',
-                'email' => 'fredy16@example.com',
-                'password' => Hash::make('qwe'),
-                'role_id' => $administrator ? $administrator->id : null,
-                'department_id' => $it ? $it->id : null,
-                'position_id' => $generalManager ? $generalManager->id : null,
-            ]
-        );
+        $departmentIds = Department::where('is_company_level', false)->pluck('id')->all();
+        $departmentBoundPositionIds = Position::where('is_company_level', false)->pluck('id')->all();
+        $companyDepartmentId = optional(Department::where('is_company_level', true)->first())->id;
+        $password = Hash::make('qwe');
+
+        foreach (self::USERS as [$nik, $name, $email]) {
+            // Default: administrator with a random department and a random department-bound position.
+            $roleId = $administratorRoleId;
+            $departmentId = Arr::random($departmentIds);
+            $positionId = Arr::random($departmentBoundPositionIds);
+
+            if ($nik === 'wm') {
+                // Company-wide positions never belong to a department.
+                $positionId = $this->findPositionId('Direktur');
+                $departmentId = $companyDepartmentId;
+            } elseif ($nik === 'akbar') {
+                $positionId = $this->findPositionId('General Manager');
+                $departmentId = $companyDepartmentId;
+            } elseif ($nik === 'murti') {
+                // Fixed guest account (HRD Admin) for testing the menu permission feature.
+                $roleId = $guestRoleId;
+                $departmentId = optional(Department::where('name', 'HRD')->first())->id;
+                $positionId = $this->findPositionId('Admin');
+            }
+
+            User::updateOrCreate(
+                ['nik' => $nik],
+                [
+                    'name' => $name,
+                    'email' => $email,
+                    'password' => $password,
+                    'role_id' => $roleId,
+                    'department_id' => $departmentId,
+                    'position_id' => $positionId,
+                ]
+            );
+        }
+    }
+
+    private function findPositionId(string $name): ?int
+    {
+        return optional(Position::where('name', $name)->first())->id;
     }
 }

@@ -7,7 +7,10 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\WilayahController;
 use Illuminate\Support\Facades\Route;
+
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -25,6 +28,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/chat/unread-count', [ChatController::class, 'unreadCount'])->name('chat.unread-count');
     Route::get('/chat/{otherUser}/messages', [ChatController::class, 'messages'])->name('chat.messages');
     Route::post('/chat/{otherUser}/messages', [ChatController::class, 'store'])->name('chat.store');
+
+    Route::get('wilayah', [WilayahController::class, 'index'])->name('wilayah.index');
+    Route::resource('suppliers', SupplierController::class)->except(['show']);
 
     // Modul admin - HANYA Administrator yang boleh akses
     Route::middleware(['role:administrator'])->prefix('admin')->name('admin.')->group(function () {

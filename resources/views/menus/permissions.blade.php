@@ -71,7 +71,8 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800">
-                    @forelse($departments as $dept)
+                    @forelse($groups as $group)
+                        @php $dept = (object) ['id' => $group['id'], 'name' => $group['name']]; @endphp
                         <tr class="bg-gray-50 dark:bg-gray-700">
                             <td class="px-6 py-3 font-medium text-gray-900 dark:text-white whitespace-nowrap">
                                 <button type="button" data-toggle-dept="{{ $dept->id }}" class="inline-flex items-center gap-2">
@@ -85,7 +86,7 @@
                                 </td>
                             @endforeach
                         </tr>
-                        @foreach($positions as $pos)
+                        @foreach($group['positions'] as $pos)
                             @php $perm = $current->get($dept->id.'-'.$pos->id); @endphp
                             <tr data-pos-row="{{ $dept->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-700">
                                 <td class="px-6 py-2 pl-14 text-gray-700 dark:text-gray-300 whitespace-nowrap">{{ $pos->name }}</td>

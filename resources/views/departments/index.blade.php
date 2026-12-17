@@ -50,7 +50,7 @@
                 <form action="{{ route('admin.departments.store') }}" method="POST">
                     @csrf
                     <div class="p-4 md:p-5">
-                        <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nama Departemen</label>
+                        <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nama Departemen <x-required /></label>
                         <input type="text" name="name" value="{{ old('name') }}" required placeholder="mis. Marketing"
                                class="bg-gray-50 border border-gray-300 text-gray-900 rounded-lg block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:text-white">
                     </div>

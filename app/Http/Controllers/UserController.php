@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Models\Position;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -168,17 +169,38 @@ class UserController extends Controller
         $passwordRule = $ignoreId ? ['nullable', 'confirmed', Rules\Password::defaults()]
                                   : ['required', 'confirmed', Rules\Password::defaults()];
 
-        return $request->validate([
+        $position = $request->filled('position_id') ? Position::find($request->input('position_id')) : null;
+
+        // A department is required for department-bound positions only.
+        $departmentRule = ($position && ! $position->is_company_level)
+            ? ['required', 'exists:departments,id']
+            : ['nullable', 'exists:departments,id'];
+
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'nik' => ['required', 'string', 'max:50', Rule::unique('users', 'nik')->ignore($ignoreId)],
             'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($ignoreId)],
             'password' => $passwordRule,
             'role_id' => ['nullable', 'exists:roles,id'],
-            'department_id' => ['nullable', 'exists:departments,id'],
+            'department_id' => $departmentRule,
             'position_id' => ['nullable', 'exists:positions,id'],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string'],
             'birth_date' => ['nullable', 'date'],
         ]);
+
+        // Company-wide positions (General Manager, Director) never belong to a department.
+        $companyDepartment = Department::where('is_company_level', true)->first();
+        if ($position && $position->is_company_level) {
+            // General Manager / Director always sit in SATARA, whatever the form says.
+            $data['department_id'] = optional($companyDepartment)->id;
+        } elseif ($companyDepartment && (int) ($data['department_id'] ?? 0) === (int) $companyDepartment->id) {
+            // SATARA is reserved for company-level positions.
+            throw ValidationException::withMessages([
+                'department_id' => 'Departemen '.$companyDepartment->name.' hanya untuk jabatan General Manager atau Direktur.',
+            ]);
+        }
+
+        return $data;
     }
 }

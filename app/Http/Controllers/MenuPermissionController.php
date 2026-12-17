@@ -13,8 +13,7 @@ class MenuPermissionController extends Controller
 {
     public function edit(Request $request, Menu $menu)
     {
-        $departments = Department::orderBy('name')->get();
-        $positions = Position::orderBy('id')->get();
+        $groups = $this->permissionGroups();
 
         // ?copy_from=ID -> isi checkbox dari menu lain (belum disimpan, tinggal klik Simpan)
         $source = $menu;
@@ -39,8 +38,30 @@ class MenuPermissionController extends Controller
             ->get(['id', 'name']);
 
         return view('menus.permissions', compact(
-            'menu', 'departments', 'positions', 'current', 'isConfigured', 'copyOptions', 'copiedFrom'
+            'menu', 'groups', 'current', 'isConfigured', 'copyOptions', 'copiedFrom'
         ));
+    }
+
+    /**
+     * Rows of the permission matrix: one group per department (department-bound positions only),
+     * plus a company-wide group (id 0) for positions that do not belong to a department.
+     */
+    private function permissionGroups()
+    {
+        $positions = Position::orderBy('id')->get();
+        $departmentBound = $positions->where('is_company_level', false)->values();
+        $companyLevel = $positions->where('is_company_level', true)->values();
+
+        return Department::orderByDesc('is_company_level')
+            ->orderBy('name')
+            ->get()
+            ->map(function ($department) use ($departmentBound, $companyLevel) {
+                return [
+                    'id' => $department->id,
+                    'name' => $department->name,
+                    'positions' => $department->is_company_level ? $companyLevel : $departmentBound,
+                ];
+            });
     }
 
     public function update(Request $request, Menu $menu)
@@ -53,8 +74,12 @@ class MenuPermissionController extends Controller
 
         // Selalu simpan 1 baris per kombinasi departemen x jabatan (walau semua aksi off),
         // supaya menu tetap dianggap "sudah diatur" dan gak balik terbuka buat semua orang.
-        foreach (Department::pluck('id') as $departmentId) {
-            foreach (Position::pluck('id') as $positionId) {
+        foreach ($this->permissionGroups() as $group) {
+            $departmentId = $group['id'];
+
+            foreach ($group['positions'] as $position) {
+                $positionId = $position->id;
+
                 $flags = (isset($input[$departmentId][$positionId]) && is_array($input[$departmentId][$positionId]))
                     ? $input[$departmentId][$positionId]
                     : [];

@@ -9,8 +9,18 @@ class PositionSeeder extends Seeder
 {
     public function run()
     {
-        foreach (['Regular', 'Admin', 'Supervisor', 'Manager', 'General Manager'] as $name) {
-            Position::updateOrCreate(['name' => $name]);
+        // name => is_company_level (true = sits in the company department SATARA)
+        $positions = [
+            'Regular' => false,
+            'Admin' => false,
+            'Supervisor' => false,
+            'Manager' => false,
+            'General Manager' => true,
+            'Direktur' => true,
+        ];
+
+        foreach ($positions as $name => $isCompanyLevel) {
+            Position::updateOrCreate(['name' => $name], ['is_company_level' => $isCompanyLevel]);
         }
     }
 }

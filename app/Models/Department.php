@@ -9,7 +9,9 @@ class Department extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'is_company_level'];
+
+    protected $casts = ['is_company_level' => 'boolean'];
 
     /**
      * User/karyawan yang berada di departemen ini.

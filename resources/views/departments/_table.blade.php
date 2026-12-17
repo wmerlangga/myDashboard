@@ -24,10 +24,13 @@
                             <a href="{{ route('admin.departments.edit', $department) }}" class="font-medium text-primary-700 dark:text-primary-400 hover:underline">Edit</a>
                         @endcanmenu
                         @canmenu('admin.departments.index', 'delete', true)
+                            {{-- Departemen perusahaan (SATARA) gak boleh dihapus --}}
+                            @if(! $department->is_company_level)
                             <form action="{{ route('admin.departments.destroy', $department) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus departemen ini?')">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="font-medium text-red-600 dark:text-red-500 hover:underline">Hapus</button>
                             </form>
+                            @endif
                         @endcanmenu
                     </td>
                 </tr>

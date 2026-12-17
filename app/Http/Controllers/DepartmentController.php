@@ -72,7 +72,10 @@ class DepartmentController extends Controller
     }
 
     public function destroy(Department $department)
-    {
+    {  
+        if ($department->is_company_level) {
+            return back()->with('error', 'Departemen ini adalah nama perusahaan (dipakai General Manager & Direktur), tidak bisa dihapus.');
+        }
         if ($department->users()->exists()) {
             return back()->with('error', 'Departemen ini masih punya user/karyawan. Pindahkan dulu.');
         }

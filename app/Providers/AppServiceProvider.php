@@ -74,6 +74,9 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Susun breadcrumb dari hierarki tabel `menus`, berdasarkan route yang lagi aktif.
      * Mis. kalau lagi di admin.menus.index -> "Manajemen > Menu".
+     * Halaman tambah/edit bukan menu sendiri, jadi dicari menu induknya lewat nama route
+     * (admin.users.edit -> admin.users.index) lalu nama halamannya ditambah di ujung:
+     * "Master > Karyawan > Edit".
      */
     private function buildBreadcrumbs()
     {
@@ -84,6 +87,23 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $activeMenu = Menu::where('route_name', $routeName)->first();
+        $pageLabel = null;
+
+        if (! $activeMenu) {
+            $segments = explode('.', $routeName);
+
+            // Coba dari prefix terpanjang: admin.menus.permissions.edit -> admin.menus.permissions.index,
+            // lalu admin.menus.index, dst.
+            for ($i = count($segments) - 1; $i >= 1; $i--) {
+                $prefix = implode('.', array_slice($segments, 0, $i));
+                $activeMenu = Menu::where('route_name', $prefix.'.index')->first();
+
+                if ($activeMenu) {
+                    $pageLabel = $this->pageLabel(implode('.', array_slice($segments, $i)));
+                    break;
+                }
+            }
+        }
 
         if (! $activeMenu) {
             return collect();
@@ -97,6 +117,26 @@ class AppServiceProvider extends ServiceProvider
             $node = $node->parent_id ? Menu::find($node->parent_id) : null;
         }
 
+        if ($pageLabel) {
+            // Bukan model Menu: cukup name + route_name (kosong = tampil sebagai teks, bukan link)
+            $chain->push((object) ['name' => $pageLabel, 'route_name' => null]);
+        }
+
         return $chain;
+    }
+
+    /**
+     * Nama halaman di ujung breadcrumb, dari akhiran nama route (mis. "create" -> "Tambah").
+     */
+    private function pageLabel(string $suffix): string
+    {
+        $labels = [
+            'create' => 'Add',
+            'edit' => 'Edit',
+            'show' => 'Detail',
+            'permissions.edit' => 'Permission',
+        ];
+
+        return $labels[$suffix] ?? ucfirst(str_replace(['.', '_', '-'], ' ', $suffix));
     }
 }

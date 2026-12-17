@@ -68,15 +68,27 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
+        // Mobile: the sidebar overlays the content, so it always starts closed.
+        // Only desktop restores the saved open/closed state.
         var saved = localStorage.getItem('sidebar-open');
-        var initialOpen = saved !== null ? saved === 'true' : isDesktop();
+        var initialOpen = isDesktop() ? (saved === null || saved === 'true') : false;
         applyState(initialOpen);
+
+        // Back/forward can restore a frozen page (bfcache) with the sidebar still open
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted && !isDesktop()) {
+                applyState(false);
+            }
+        });
 
         toggleBtn.addEventListener('click', function () {
             var currentlyOpen = !sidebar.classList.contains('-translate-x-full');
             var next = !currentlyOpen;
             applyState(next);
-            localStorage.setItem('sidebar-open', next ? 'true' : 'false');
+            // Remember the choice on desktop only
+            if (isDesktop()) {
+                localStorage.setItem('sidebar-open', next ? 'true' : 'false');
+            }
         });
 
         // Di mobile, klik di luar sidebar otomatis nutup
@@ -85,7 +97,6 @@ document.addEventListener('DOMContentLoaded', function () {
             var open = !sidebar.classList.contains('-translate-x-full');
             if (open && !sidebar.contains(e.target) && !toggleBtn.contains(e.target)) {
                 applyState(false);
-                localStorage.setItem('sidebar-open', 'false');
             }
         });
     })();
@@ -282,6 +293,25 @@ document.addEventListener('DOMContentLoaded', function () {
                 submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
                 submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + submitBtn.innerHTML;
             }
+        });
+
+        // Tombol Back/Forward: browser (bfcache) bisa nampilin ulang halaman persis seperti pas
+        // ditinggal, termasuk progress bar yang lagi jalan di 90% dan tombol submit yang
+        // masih disable + spinner. Event 'pageshow' dengan persisted = true nandain kondisi ini,
+        // jadi di sini kita reset semuanya.
+        window.addEventListener('pageshow', function (e) {
+            if (!e.persisted) return;
+
+            bar.style.transition = 'none';
+            bar.style.width = '0%';
+            bar.style.opacity = '0';
+
+            document.querySelectorAll('button[data-original-html]').forEach(function (btn) {
+                btn.innerHTML = btn.dataset.originalHtml;
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-not-allowed');
+                delete btn.dataset.originalHtml;
+            });
         });
     })();
 
