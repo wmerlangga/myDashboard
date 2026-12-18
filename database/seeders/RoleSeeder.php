@@ -11,5 +11,6 @@ class RoleSeeder extends Seeder
     {
         Role::updateOrCreate(['slug' => 'administrator'], ['name' => 'Administrator']);
         Role::updateOrCreate(['slug' => 'guest'], ['name' => 'Guest']);
+        Role::updateOrCreate(['slug' => 'supplier'], ['name' => 'Supplier']);
     }
 }

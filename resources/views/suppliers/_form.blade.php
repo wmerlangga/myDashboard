@@ -44,10 +44,11 @@
         <div><label class="{{ $lbl }}">Email</label><input type="email" name="email" value="{{ old('email', $supplier->email) }}" placeholder="Email" class="{{ $inp }}"></div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         @include('suppliers._radio', ['name' => 'pajak', 'title' => 'Pajak', 'required' => true, 'options' => ['pkp' => 'PKP', 'non_pkp' => 'Non-PKP']])
         @include('suppliers._radio', ['name' => 'jenis', 'title' => 'Jenis', 'required' => true, 'options' => ['ho' => 'HO', 'ho_co' => 'HO & CO', 'co' => 'CO']])
         @include('suppliers._radio', ['name' => 'bisa_ubah_pajak', 'title' => 'Bisa ubah pajak setelah realisasi?', 'required' => true, 'options' => ['0' => 'Tidak', '1' => 'Ya']])
+        @include('suppliers._radio', ['name' => 'is_active', 'title' => 'Status', 'required' => true, 'options' => ['1' => 'Aktif', '0' => 'Nonaktif']])
     </div>
 
     <div>
@@ -55,7 +56,7 @@
         <textarea name="keterangan" rows="2" placeholder="Keterangan" class="{{ $inp }}">{{ old('keterangan', $supplier->keterangan) }}</textarea>
     </div>
 
-    @include('suppliers._radio', ['name' => 'is_active', 'title' => 'Status', 'required' => true, 'options' => ['1' => 'Aktif', '0' => 'Nonaktif']])
+    
 
     {{-- ============ DETAIL REKENING ============ --}}
     <div>
@@ -84,7 +85,27 @@
             <i class="fa-solid fa-plus"></i> Tambah rekening
         </button>
     </div>
+    @if(! $supplier->exists && $canManageAccounts)
+        <div class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+            <label class="inline-flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-white cursor-pointer">
+                <input type="checkbox" id="create-account" name="create_account" value="1" {{ old('create_account') ? 'checked' : '' }}
+                    class="rounded border-gray-300 text-primary-500">
+                Buat akun login untuk supplier ini
+            </label>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">ID login memakai kode supplier. Password awal dibuat otomatis dan ditampilkan sekali setelah disimpan.</p>
 
+            <div id="account-fields" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+                <div>
+                    <label class="{{ $lbl }}">Nama pengguna <x-required /></label>
+                    <input type="text" name="account_name" value="{{ old('account_name') }}" placeholder="Nama pemilik akun" class="{{ $inp }}">
+                </div>
+                <div>
+                    <label class="{{ $lbl }}">Email (untuk lupa password)</label>
+                    <input type="email" name="account_email" value="{{ old('account_email') }}" placeholder="Email" class="{{ $inp }}">
+                </div>
+            </div>
+        </div>
+    @endif
     <div class="flex items-center gap-3 pt-2">
         <button type="submit" class="text-on-primary bg-primary-500 hover:bg-primary-400 font-medium rounded-lg text-sm px-5 py-2.5">Simpan</button>
         <a href="{{ route('suppliers.index') }}" class="text-sm text-gray-500 dark:text-gray-400 hover:underline">Batal</a>
@@ -320,5 +341,14 @@
     document.getElementById('rek-add').addEventListener('click', function () { addRow({}, true); });
 
     (initial.length ? initial : [{}]).forEach(function (d) { addRow(d, false); });
+
+    // Create-account checkbox: show the account fields only when it is ticked
+    var createAccount = document.getElementById('create-account');
+    if (createAccount) {
+        var accountFields = document.getElementById('account-fields');
+        var syncAccount = function () { accountFields.classList.toggle('hidden', !createAccount.checked); };
+        createAccount.addEventListener('change', syncAccount);
+        syncAccount();
+    }
 })();
 </script>

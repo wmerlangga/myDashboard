@@ -21,7 +21,9 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(RouteServiceProvider::HOME);
+        // return redirect()->intended(RouteServiceProvider::HOME);
+        $home = $request->user()->isSupplier() ? route('portal.home') : RouteServiceProvider::HOME;
+        return redirect()->intended($home);
     }
 
     public function destroy(Request $request)

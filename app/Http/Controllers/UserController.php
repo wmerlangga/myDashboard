@@ -38,7 +38,8 @@ class UserController extends Controller
      * Non-admin gak boleh menyentuh akun Administrator (edit/ganti password/hapus).
      */
     private function guardAdministratorTarget(User $user): void
-    {
+    {  
+        abort_if($user->isSupplier(), 404); // supplier accounts are managed on the Supplier page
         if (! auth()->user()->isAdministrator() && $user->isAdministrator()) {
             abort(403, 'Hanya Administrator yang boleh mengelola akun Administrator.');
         }
@@ -50,6 +51,7 @@ class UserController extends Controller
 
         // Eager-load relasi lewat kode (Eloquent), bukan raw SQL join.
         $users = User::with(['role', 'department', 'position'])
+            ->whereNull('supplier_id')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")

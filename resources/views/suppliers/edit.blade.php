@@ -9,4 +9,5 @@
             @include('suppliers._form')
         </form>
     </div>
+    @include('suppliers._accounts')
 @endsection

@@ -70,7 +70,11 @@ class MenuSeeder extends Seeder
             'route_name' => 'admin.departments.index',
             'order' => 3,
         ]);
-
+        $portal = Menu::create(['name' => 'Beranda Supplier', 'icon' => 'fa-solid fa-house', 'route_name' => 'portal.home', 'order' => 1]);
+        $supplierRole = Role::where('slug', 'supplier')->first();
+        if ($supplierRole) {
+            $portal->roles()->sync([$supplierRole->id]);
+        }
         if ($administrator) {
             // Tandai parent "Manajemen" + semua submenu-nya cuma boleh dilihat Administrator.
             foreach ([$manajemen, $menuMenu, $menuUser, $menuDepartemen] as $menu) {

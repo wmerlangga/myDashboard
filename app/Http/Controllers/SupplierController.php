@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Supplier;
 use App\Models\WilayahProvinsi;
+use App\Services\SupplierAccountService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +12,7 @@ use Illuminate\Validation\Rule;
 
 class SupplierController extends Controller
 {
+    private const NON_SUPPLIER_FIELDS = ['rekening', 'account_name', 'account_email'];
     private const REKENING_FIELDS = [
         'nama_bank', 'kode_bank', 'alamat_bank', 'nomor_rekening', 'nama_pemilik',
         'alamat_pemilik', 'jenis_rekening', 'mata_uang', 'kode_swift', 'keterangan',
@@ -64,23 +66,44 @@ class SupplierController extends Controller
         return view('suppliers.create', $this->formData($supplier));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, SupplierAccountService $accounts)
     {
-        $data = $this->validated($request);
+        $canCreateAccount = $accounts->canManage($request->user()) && $request->boolean('create_account');
 
-        DB::transaction(function () use ($data) {
-            $supplier = Supplier::create(Arr::except($data, 'rekening') + ['kode' => $this->generateSupplierId()]);
+        $data = $this->validated($request, $canCreateAccount ? [
+            'account_name' => ['required', 'string', 'max:255'],
+            'account_email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
+        ] : []);
+
+        $supplier = null;
+        $credentials = null;
+
+        DB::transaction(function () use ($data, $accounts, $canCreateAccount, &$supplier, &$credentials) {
+            $supplier = Supplier::create(Arr::except($data, self::NON_SUPPLIER_FIELDS) + ['kode' => $this->generateSupplierId()]);
             $this->syncRekening($supplier, $data['rekening']);
+
+            if ($canCreateAccount) {
+                [$user, $password] = $accounts->createAccount($supplier, $data['account_name'], $data['account_email'] ?? null);
+                $credentials = ['login_id' => $user->nik, 'password' => $password];
+            }
         });
+
+        if ($credentials) {
+            // Credentials are shown once, on the edit page
+            return redirect()->route('suppliers.edit', $supplier)
+                ->with('status', 'Supplier berhasil ditambahkan beserta akun login.')
+                ->with('new_account', $credentials);
+        }
 
         return redirect()->route('suppliers.index')->with('status', 'Supplier berhasil ditambahkan.');
     }
 
     public function edit(Supplier $supplier)
     {
-        $supplier->load(['rekenings' => function ($q) {
-            $q->orderBy('id');
-        }]);
+        $supplier->load([
+            'rekenings' => function ($q) { $q->orderBy('id'); },
+            'users' => function ($q) { $q->orderBy('id'); },
+        ]);
 
         return view('suppliers.edit', $this->formData($supplier));
     }
@@ -90,7 +113,7 @@ class SupplierController extends Controller
         $data = $this->validated($request);
 
         DB::transaction(function () use ($supplier, $data) {
-            $supplier->update(Arr::except($data, 'rekening'));
+            $supplier->update(Arr::except($data, self::NON_SUPPLIER_FIELDS));
             $this->syncRekening($supplier, $data['rekening']);
         });
 
@@ -112,6 +135,7 @@ class SupplierController extends Controller
         return [
             'supplier' => $supplier,
             'provinsi' => WilayahProvinsi::orderBy('nama')->get(['kode', 'nama']),
+            'canManageAccounts' => app(SupplierAccountService::class)->canManage(auth()->user()),
         ];
     }
 
@@ -123,7 +147,7 @@ class SupplierController extends Controller
         return 'SUP'.str_pad($number + 1, 5, '0', STR_PAD_LEFT);
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, array $extraRules = []): array
     {
         // Baris rekening yang kosong total (kebanyakan klik "tambah") dibuang dulu.
         $rows = collect($request->input('rekening', []))->filter(function ($r) {
@@ -170,7 +194,7 @@ class SupplierController extends Controller
             $rules[$p.'_kode_pos'] = ['nullable', 'string', 'max:10'];
         }
 
-        $data = $request->validate($rules);
+        $data = $request->validate($rules + $extraRules);
 
         // Supplier luar negeri: alamat bebas, pilihan wilayah Indonesia gak dipakai.
         if ($data['klasifikasi'] === 'luar_negeri') {

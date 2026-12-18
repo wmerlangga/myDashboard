@@ -24,6 +24,9 @@ class User extends Authenticatable
         'phone',
         'address',
         'birth_date',
+        'supplier_id', 
+        'is_active', 
+        'must_change_password'
     ];
 
     protected $hidden = [
@@ -33,6 +36,8 @@ class User extends Authenticatable
 
     protected $casts = [
         'birth_date' => 'date',
+        'is_active' => 'boolean',
+        'must_change_password' => 'boolean',
     ];
 
     /**
@@ -161,5 +166,18 @@ class User extends Authenticatable
     public function hasRole(string $slug): bool
     {
         return $this->role && $this->role->slug === $slug;
+    }
+    
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+    /**
+     * A supplier login account (supplier_id filled) as opposed to an employee.
+     */
+    public function isSupplier(): bool
+    {
+        return $this->supplier_id !== null;
     }
 }

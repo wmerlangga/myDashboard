@@ -68,6 +68,13 @@ class Menu extends Model
      */
     public function scopeVisibleTo($query, $user)
     {
+        // Supplier accounts only see menus that explicitly list the Supplier role
+        // (the "no role = everyone" rule is for employees only).
+        if ($user && $user->isSupplier()) {
+            return $query->whereHas('roles', function ($q) use ($user) {
+                $q->where('roles.id', $user->role_id);
+            });
+        }
         // 1) Filter role (perilaku lama)
         $query->where(function ($q) use ($user) {
             $q->whereDoesntHave('roles');

@@ -18,7 +18,7 @@ class ChatController extends Controller
     {
         $currentUserId = auth()->id();
 
-        $otherUsers = User::where('id', '!=', $currentUserId)->orderBy('name')->get();
+        $otherUsers = User::where('id', '!=', $currentUserId)->whereNull('supplier_id')->orderBy('name')->get();
 
         // Ambil semua percakapan milik user ini, key-kan berdasarkan ID lawan bicara
         // biar gampang di-match ke $otherUsers lewat kode (bukan raw SQL join).

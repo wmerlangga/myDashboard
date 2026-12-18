@@ -27,4 +27,8 @@ class Supplier extends Model
     {
         return $this->belongsTo(WilayahKabupaten::class, 'domisili_kabupaten', 'kode');
     }
+    public function users()
+    {
+        return $this->hasMany(User::class);
+    }
 }
