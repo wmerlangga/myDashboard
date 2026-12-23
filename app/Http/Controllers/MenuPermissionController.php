@@ -43,24 +43,32 @@ class MenuPermissionController extends Controller
     }
 
     /**
-     * Rows of the permission matrix: one group per department (department-bound positions only),
-     * plus a company-wide group (id 0) for positions that do not belong to a department.
+     * Rows of the permission matrix: one group per department.
+     * - normal departments list the normal positions
+     * - SATARA (company level) lists General Manager / Director
+     * - Supplier lists the single Supplier position
      */
     private function permissionGroups()
     {
         $positions = Position::orderBy('id')->get();
-        $departmentBound = $positions->where('is_company_level', false)->values();
+        $normal = $positions->where('is_company_level', false)->where('is_supplier', false)->values();
         $companyLevel = $positions->where('is_company_level', true)->values();
+        $supplier = $positions->where('is_supplier', true)->values();
 
         return Department::orderByDesc('is_company_level')
+            ->orderBy('is_supplier')
             ->orderBy('name')
             ->get()
-            ->map(function ($department) use ($departmentBound, $companyLevel) {
-                return [
-                    'id' => $department->id,
-                    'name' => $department->name,
-                    'positions' => $department->is_company_level ? $companyLevel : $departmentBound,
-                ];
+            ->map(function ($department) use ($normal, $companyLevel, $supplier) {
+                if ($department->is_company_level) {
+                    $list = $companyLevel;
+                } elseif ($department->is_supplier) {
+                    $list = $supplier;
+                } else {
+                    $list = $normal;
+                }
+
+                return ['id' => $department->id, 'name' => $department->name, 'positions' => $list];
             });
     }
 

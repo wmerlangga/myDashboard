@@ -38,7 +38,8 @@ class UserController extends Controller
      * Non-admin gak boleh menyentuh akun Administrator (edit/ganti password/hapus).
      */
     private function guardAdministratorTarget(User $user): void
-    {
+    {  
+        abort_if($user->isSupplier(), 404); // supplier accounts are managed on the Supplier page (reset password, deactivate)
         if (! auth()->user()->isAdministrator() && $user->isAdministrator()) {
             abort(403, 'Hanya Administrator yang boleh mengelola akun Administrator.');
         }
@@ -49,7 +50,7 @@ class UserController extends Controller
         $search = trim((string) $request->query('search'));
 
         // Eager-load relasi lewat kode (Eloquent), bukan raw SQL join.
-        $users = User::with(['role', 'department', 'position'])
+        $users = User::with(['role', 'department', 'position', 'supplier'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -75,9 +76,10 @@ class UserController extends Controller
 
     public function create()
     {
-        $roles = Role::orderBy('name')->get();
-        $departments = Department::orderBy('name')->get();
-        $positions = Position::orderBy('name')->get();
+        // Supplier role / department / position are system-managed (set when a supplier account is created)
+        $roles = Role::where('slug', '!=', 'supplier')->orderBy('name')->get();
+        $departments = Department::where('is_supplier', false)->orderBy('name')->get();
+        $positions = Position::where('is_supplier', false)->orderBy('name')->get();
 
         return view('users.create', compact('roles', 'departments', 'positions'));
     }
@@ -108,9 +110,10 @@ class UserController extends Controller
     {
         $this->guardAdministratorTarget($user);
 
-        $roles = Role::orderBy('name')->get();
-        $departments = Department::orderBy('name')->get();
-        $positions = Position::orderBy('name')->get();
+        // Supplier role / department / position are system-managed (set when a supplier account is created)
+        $roles = Role::where('slug', '!=', 'supplier')->orderBy('name')->get();
+        $departments = Department::where('is_supplier', false)->orderBy('name')->get();
+        $positions = Position::where('is_supplier', false)->orderBy('name')->get();
 
         return view('users.edit', compact('user', 'roles', 'departments', 'positions'));
     }
@@ -172,21 +175,32 @@ class UserController extends Controller
         $position = $request->filled('position_id') ? Position::find($request->input('position_id')) : null;
 
         // A department is required for department-bound positions only.
+        $employeeDepartment = Rule::exists('departments', 'id')->whereNull('deleted_at')->where(function ($query) {
+            $query->where('is_supplier', false);
+        });
+
         $departmentRule = ($position && ! $position->is_company_level)
-            ? ['required', 'exists:departments,id']
-            : ['nullable', 'exists:departments,id'];
+            ? ['required', $employeeDepartment]
+            : ['nullable', $employeeDepartment];
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'nik' => ['required', 'string', 'max:50', Rule::unique('users', 'nik')->ignore($ignoreId)],
             'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($ignoreId)],
             'password' => $passwordRule,
-            'role_id' => ['nullable', 'exists:roles,id'],
+            'role_id' => ['nullable', Rule::exists('roles', 'id')->whereNull('deleted_at')->where(function ($query) {
+                $query->where('slug', '!=', 'supplier');
+            })],
             'department_id' => $departmentRule,
-            'position_id' => ['nullable', 'exists:positions,id'],
+            'position_id' => ['nullable', Rule::exists('positions', 'id')->whereNull('deleted_at')->where(function ($query) {
+                $query->where('is_supplier', false);
+            })],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string'],
             'birth_date' => ['nullable', 'date'],
+        ], [
+            'nik.unique' => 'NIK sudah dipakai (termasuk oleh user yang sudah dihapus).',
+            'email.unique' => 'Email sudah dipakai (termasuk oleh user yang sudah dihapus).',
         ]);
 
         // Company-wide positions (General Manager, Director) never belong to a department.

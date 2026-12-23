@@ -9,7 +9,8 @@ class RoleSeeder extends Seeder
 {
     public function run()
     {
-        Role::updateOrCreate(['slug' => 'administrator'], ['name' => 'Administrator']);
-        Role::updateOrCreate(['slug' => 'guest'], ['name' => 'Guest']);
+        Role::withTrashed()->updateOrCreate(['slug' => 'administrator'], ['name' => 'Administrator']);
+        Role::withTrashed()->updateOrCreate(['slug' => 'guest'], ['name' => 'Guest']);
+        Role::withTrashed()->updateOrCreate(['slug' => 'supplier'], ['name' => 'Supplier']);
     }
 }

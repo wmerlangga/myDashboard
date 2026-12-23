@@ -7,6 +7,10 @@ use App\Events\MessagesRead;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\FtpAttachmentService;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Throwable;
 use Illuminate\Http\Request;
 
 class ChatController extends Controller
@@ -18,7 +22,7 @@ class ChatController extends Controller
     {
         $currentUserId = auth()->id();
 
-        $otherUsers = User::where('id', '!=', $currentUserId)->orderBy('name')->get();
+        $otherUsers = User::where('id', '!=', $currentUserId)->whereNull('supplier_id')->orderBy('name')->get();
 
         // Ambil semua percakapan milik user ini, key-kan berdasarkan ID lawan bicara
         // biar gampang di-match ke $otherUsers lewat kode (bukan raw SQL join).
@@ -161,6 +165,7 @@ class ChatController extends Controller
         $attachmentSize = null;
         $body = $data['body'] ?? '';
         $replyToId = null;
+        $uploadedPath = null;
 
         if (! empty($data['forward_message_id'])) {
             // Forward: salin isi pesan sumbernya (harus pesan yang MEMANG bisa
@@ -183,7 +188,12 @@ class ChatController extends Controller
         } elseif ($request->hasFile('attachment')) {
             $file = $request->file('attachment');
 
-            $attachmentPath = $file->store('chat-attachments', 'public');
+            try {
+                $attachmentPath = app(FtpAttachmentService::class)->upload($file, 'chat');
+                $uploadedPath = $attachmentPath;
+            } catch (RuntimeException $e) {
+                return response()->json(['message' => $e->getMessage().' Pesan tidak terkirim.'], 422);
+            }
             $attachmentName = $file->getClientOriginalName();
             $attachmentMime = $file->getMimeType();
             $attachmentSize = $file->getSize();
@@ -201,20 +211,29 @@ class ChatController extends Controller
             return response()->json(['message' => 'Pesan atau lampiran wajib diisi salah satu.'], 422);
         }
 
-        $message = Message::create([
-            'conversation_id' => $conversation->id,
-            'sender_id' => $currentUserId,
-            'reply_to_id' => $replyToId,
-            'body' => $body,
-            'attachment_path' => $attachmentPath,
-            'attachment_name' => $attachmentName,
-            'attachment_mime' => $attachmentMime,
-            'attachment_size' => $attachmentSize,
-        ]);
+        try {
+            $message = DB::transaction(function () use ($conversation, $currentUserId, $replyToId, $body, $attachmentPath, $attachmentName, $attachmentMime, $attachmentSize) {
+                $message = Message::create([
+                    'conversation_id' => $conversation->id,
+                    'sender_id' => $currentUserId,
+                    'reply_to_id' => $replyToId,
+                    'body' => $body,
+                    'attachment_path' => $attachmentPath,
+                    'attachment_name' => $attachmentName,
+                    'attachment_mime' => $attachmentMime,
+                    'attachment_size' => $attachmentSize,
+                ]);
+
+                $conversation->update(['last_message_at' => now()]);
+
+                return $message;
+            });
+        } catch (Throwable $e) {
+            app(FtpAttachmentService::class)->delete([$uploadedPath]);
+            throw $e;
+        }
 
         $message->load('replyTo.sender');
-
-        $conversation->update(['last_message_at' => now()]);
 
         event(new MessageSent($message, $otherUser->id));
 
@@ -238,5 +257,26 @@ class ChatController extends Controller
             ->count();
 
         return response()->json(['count' => $count]);
+    }
+
+    public function showAttachment(Message $message, FtpAttachmentService $attachments)
+    {
+        $conversation = $message->conversation;
+        $participants = $conversation ? [$conversation->user_one_id, $conversation->user_two_id] : [];
+
+        abort_unless($message->hasAttachment() && in_array(auth()->id(), $participants), 404);
+
+        try {
+            $temp = $attachments->downloadToTemp($message->attachment_path);
+        } catch (RuntimeException $e) {
+            abort(404, $e->getMessage());
+        }
+
+        $isInline = $message->isImageAttachment() || $message->attachment_mime === 'application/pdf';
+        $response = $isInline
+            ? response()->file($temp, ['Content-Type' => $message->attachment_mime])
+            : response()->download($temp, $message->attachment_name);
+
+        return $response->deleteFileAfterSend(true)->setPrivate();
     }
 }

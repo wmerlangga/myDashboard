@@ -2,7 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Models\Department;
 use App\Models\Menu;
+use App\Models\MenuPermission;
+use App\Models\Position;
 use App\Models\Role;
 use Illuminate\Database\Seeder;
 
@@ -11,7 +14,7 @@ class MenuSeeder extends Seeder
     public function run()
     {
         // Kosongkan dulu supaya seeder aman dijalankan berulang kali
-        Menu::query()->delete();
+        Menu::query()->forceDelete();
 
         $administrator = Role::where('slug', 'administrator')->first();
 
@@ -70,7 +73,26 @@ class MenuSeeder extends Seeder
             'route_name' => 'admin.departments.index',
             'order' => 3,
         ]);
+        $portal = Menu::create(['name' => 'Beranda Supplier', 'icon' => 'fa-solid fa-house', 'route_name' => 'portal.home', 'order' => 1]);
+        $supplierRole = Role::where('slug', 'supplier')->first();
+        if ($supplierRole) {
+            $portal->roles()->sync([$supplierRole->id]);
+        }
 
+        // Every supplier may preview the portal home (more actions can be set on the Permission page)
+        $supplierDepartment = Department::where('is_supplier', true)->first();
+        $supplierPosition = Position::where('is_supplier', true)->first();
+        if ($supplierDepartment && $supplierPosition) {
+            MenuPermission::create([
+                'menu_id' => $portal->id,
+                'department_id' => $supplierDepartment->id,
+                'position_id' => $supplierPosition->id,
+                'can_add' => false,
+                'can_edit' => false,
+                'can_view' => true,
+                'can_delete' => false,
+            ]);
+        }
         if ($administrator) {
             // Tandai parent "Manajemen" + semua submenu-nya cuma boleh dilihat Administrator.
             foreach ([$manajemen, $menuMenu, $menuUser, $menuDepartemen] as $menu) {

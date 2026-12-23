@@ -1,3 +1,16 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.dark .datepicker-picker .view-switch,
+.dark .datepicker-picker .prev-btn,
+.dark .datepicker-picker .next-btn {
+    color: #fff !important;
+    background-color: transparent !important;
+}
+
+.dark .datepicker-picker .view-switch:hover,
+.dark .datepicker-picker .prev-btn:hover,
+.dark .datepicker-picker .next-btn:hover {
+    background-color: #374151 !important;
+}

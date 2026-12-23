@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 
 class Supplier extends Model
 {
+    use SoftDeletes;
+
     protected $guarded = ['id'];
 
     protected $casts = [
@@ -26,5 +29,9 @@ class Supplier extends Model
     public function domisiliKabupaten()
     {
         return $this->belongsTo(WilayahKabupaten::class, 'domisili_kabupaten', 'kode');
+    }
+    public function users()
+    {
+        return $this->hasMany(User::class);
     }
 }

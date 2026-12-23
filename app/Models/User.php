@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class User extends Authenticatable
 {
+    use SoftDeletes;
+
     /** Cache hasil canMenu() selama 1 request. */
     protected $menuAccessCache = [];
 
@@ -24,6 +27,9 @@ class User extends Authenticatable
         'phone',
         'address',
         'birth_date',
+        'supplier_id', 
+        'is_active', 
+        'must_change_password'
     ];
 
     protected $hidden = [
@@ -33,6 +39,8 @@ class User extends Authenticatable
 
     protected $casts = [
         'birth_date' => 'date',
+        'is_active' => 'boolean',
+        'must_change_password' => 'boolean',
     ];
 
     /**
@@ -114,14 +122,13 @@ class User extends Authenticatable
         // Menu belum diatur: mode biasa = boleh (perilaku lama), mode strict = ditolak.
         // Strict dipakai untuk modul sensitif (Karyawan, Departemen) supaya non-admin
         // gak bisa masuk sebelum admin sengaja memberi akses lewat halaman Permission.
-        if (! $info['controlled']) {
-            return ! $strict;
-        }
+        // Supplier accounts never get the "open to everyone" fallback: they need an explicit permission.
+        // if (! $info['controlled']) {
+        //     return ! $strict && ! $this->isSupplier();
+        // }
 
         return $info['perm'] ? (bool) $info['perm']->{'can_'.$action} : false;
     }
-
-    
 
     private function resolveMenuAccess($menu): ?array
     {
@@ -145,13 +152,6 @@ class User extends Authenticatable
                 ->first();
         }
 
-        if ($controlled && $departmentId !== null && $this->position_id) {
-            $perm = $menu->permissions()
-                ->where('department_id', $departmentId)
-                ->where('position_id', $this->position_id)
-                ->first();
-        }
-
         return ['controlled' => $controlled, 'perm' => $perm];
     }
 
@@ -161,5 +161,18 @@ class User extends Authenticatable
     public function hasRole(string $slug): bool
     {
         return $this->role && $this->role->slug === $slug;
+    }
+    
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+    /**
+     * A supplier login account (supplier_id filled) as opposed to an employee.
+     */
+    public function isSupplier(): bool
+    {
+        return $this->supplier_id !== null;
     }
 }

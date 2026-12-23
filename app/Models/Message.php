@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Message extends Model
 {
+    use SoftDeletes;
+
     use HasFactory;
 
     protected $fillable = [
@@ -45,7 +48,16 @@ class Message extends Model
 
     public function attachmentUrl(): ?string
     {
-        return $this->hasAttachment() ? \Storage::disk('public')->url($this->attachment_path) : null;
+        if (! $this->hasAttachment()) {
+            return null;
+        }
+
+        // Files sent before the FTP change are still on the local disk
+        if (strpos($this->attachment_path, 'chat-attachments/') === 0) {
+            return \Storage::disk('public')->url($this->attachment_path);
+        }
+
+        return route('chat.attachment', $this->id);
     }
 
     public function attachmentSizeFormatted(): ?string

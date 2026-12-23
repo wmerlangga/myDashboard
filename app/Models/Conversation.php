@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Conversation extends Model
 {
+    use SoftDeletes;
+
     use HasFactory;
 
     protected $fillable = ['user_one_id', 'user_two_id', 'last_message_at'];
@@ -48,9 +51,16 @@ class Conversation extends Model
         $min = min($userAId, $userBId);
         $max = max($userAId, $userBId);
 
-        return static::firstOrCreate([
+        // withTrashed: the pair is unique in the DB, so reuse a soft-deleted row.
+        $conversation = static::withTrashed()->firstOrCreate([
             'user_one_id' => $min,
             'user_two_id' => $max,
         ]);
+
+        if ($conversation->trashed()) {
+            $conversation->restore();
+        }
+
+        return $conversation;
     }
 }

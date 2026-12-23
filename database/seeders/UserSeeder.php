@@ -48,8 +48,8 @@ class UserSeeder extends Seeder
         $administratorRoleId = optional(Role::where('slug', 'administrator')->first())->id;
         $guestRoleId = optional(Role::where('slug', 'guest')->first())->id;
 
-        $departmentIds = Department::where('is_company_level', false)->pluck('id')->all();
-        $departmentBoundPositionIds = Position::where('is_company_level', false)->pluck('id')->all();
+        $departmentIds = Department::where('is_company_level', false)->where('is_supplier', false)->pluck('id')->all();
+        $departmentBoundPositionIds = Position::where('is_company_level', false)->where('is_supplier', false)->pluck('id')->all();
         $companyDepartmentId = optional(Department::where('is_company_level', true)->first())->id;
         $password = Hash::make('qwe');
 
@@ -73,7 +73,7 @@ class UserSeeder extends Seeder
                 $positionId = $this->findPositionId('Admin');
             }
 
-            User::updateOrCreate(
+            User::withTrashed()->updateOrCreate(
                 ['nik' => $nik],
                 [
                     'name' => $name,

@@ -37,7 +37,7 @@
             </div>
             <div class="flex items-center">
                 @include('partials.theme-toggle-button')
-
+                @unless(auth()->user()->isSupplier())
                 <a href="{{ route('chat.index') }}" class="relative inline-flex items-center p-2.5 text-nav-text hover:bg-nav-hover hover:text-nav-accent rounded-lg dark:text-nav-dark-text dark:hover:bg-nav-dark-hover dark:hover:text-nav-dark-accent">
                     <span class="sr-only">Live Chat</span>
                     <i class="fa-solid fa-comment-dots w-5 text-center"></i>
@@ -45,6 +45,7 @@
                         class="{{ ($unreadChatCount ?? 0) > 0 ? '' : 'hidden' }} absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[1.5rem] h-6 px-1 text-sm font-bold text-white bg-red-500 border-2 border-nav-bg dark:border-nav-dark-bg rounded-full">{{ ($unreadChatCount ?? 0) > 99 ? '99+' : ($unreadChatCount ?? 0) }}
                     </span>
                 </a>
+                @endunless
 
                 <div class="flex items-center ms-3">
                     <div>

@@ -3249,6 +3249,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!userMeta || !userMeta.content) {
       return; // gak login, gak perlu konek Echo
     }
+
+    // Supplier gak punya tombol chat (dan gak boleh akses chat), jadi websocket-nya gak usah dibuka
+    if (!document.getElementById('chat-unread-badge')) {
+      return;
+    }
     window.Echo = new laravel_echo__WEBPACK_IMPORTED_MODULE_2__["default"]({
       broadcaster: 'pusher',
       key: "mytemplate-app-key",
@@ -3308,6 +3313,38 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addEventListener('chat:unread-count-changed', function (e) {
       setBadge(e.detail.count);
     });
+  })();
+  /* ================= Show/hide password (eye icon) ================= */
+  (function () {
+    function enhance(input) {
+      if (input.dataset.eyeReady) return;
+      input.dataset.eyeReady = '1';
+      var wrap = document.createElement('div');
+      wrap.className = 'relative';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      input.classList.add('pr-10');
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200';
+      button.setAttribute('aria-label', 'Tampilkan password');
+      button.innerHTML = '<i class="fa-solid fa-eye"></i>';
+      wrap.appendChild(button);
+      button.addEventListener('click', function () {
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        button.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+        button.firstChild.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+      });
+    }
+    function init() {
+      document.querySelectorAll('input[type="password"]').forEach(enhance);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
   })();
 });
 

@@ -47,10 +47,18 @@ class DepartmentController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255', 'unique:departments,name'],
+            'name' => ['required', 'string', 'max:255', Rule::unique('departments', 'name')->whereNull('deleted_at')],
         ]);
 
-        Department::create($data);
+        // The name is still unique in the DB, so bring back a soft-deleted department instead of inserting.
+        $deletedDepartment = Department::onlyTrashed()->where('name', $data['name'])->first();
+
+        if ($deletedDepartment) {
+            $deletedDepartment->restore();
+            $deletedDepartment->update($data);
+        } else {
+            Department::create($data);
+        }
 
         return redirect()->route('admin.departments.index')->with('status', 'Departemen berhasil ditambahkan.');
     }
@@ -64,6 +72,8 @@ class DepartmentController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('departments', 'name')->ignore($department->id)],
+        ], [
+            'name.unique' => 'Nama sudah dipakai (termasuk oleh departemen yang sudah dihapus).',
         ]);
 
         $department->update($data);
@@ -73,8 +83,8 @@ class DepartmentController extends Controller
 
     public function destroy(Department $department)
     {  
-        if ($department->is_company_level) {
-            return back()->with('error', 'Departemen ini adalah nama perusahaan (dipakai General Manager & Direktur), tidak bisa dihapus.');
+        if ($department->is_company_level || $department->is_supplier) {
+            return back()->with('error', 'Departemen ini dipakai sistem (nama perusahaan / grup Supplier), tidak bisa dihapus.');
         }
         if ($department->users()->exists()) {
             return back()->with('error', 'Departemen ini masih punya user/karyawan. Pindahkan dulu.');

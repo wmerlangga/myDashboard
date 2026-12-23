@@ -21,7 +21,12 @@
             @forelse($users as $user)
                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td class="sticky left-0 z-10 bg-white dark:text-white dark:bg-gray-800 px-6 py-4 whitespace-nowrap">{{ $user->nik }}</td>
-                    <td class="whitespace-nowrap px-6 py-4 font-medium text-gray-900 dark:text-white">{{ $user->name }}</td>
+                    <td class="whitespace-nowrap px-6 py-4 font-medium text-gray-900 dark:text-white">
+                        {{ $user->name }}
+                        @if($user->isSupplier())
+                            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">Supplier: {{ optional($user->supplier)->nama }}</span>
+                        @endif
+                    </td>
                     <td class="whitespace-nowrap px-6 py-4 text-gray-500 dark:text-gray-400">{{ $user->department->name ?? '-' }}</td>
                     <td class="whitespace-nowrap px-6 py-4 text-gray-500 dark:text-gray-400">{{ $user->position->name ?? '-' }}</td>
                     <td class="whitespace-nowrap px-6 py-4">
@@ -32,18 +37,25 @@
                         @endif
                     </td>
                     <td class="whitespace-nowrap px-6 py-4 text-right space-x-2">
-                        {{-- Non-admin gak boleh mengelola akun Administrator (lihat UserController) --}}
-                        @if(auth()->user()->isAdministrator() || ! $user->isAdministrator())
-                            @canmenu('admin.users.index', 'edit', true)
-                                <a href="{{ route('admin.users.edit', $user) }}" class="font-medium text-primary-700 dark:text-primary-400 hover:underline">Edit</a>
+                        @if($user->isSupplier())
+                            {{-- Akun supplier dikelola di halaman Supplier (reset password, nonaktifkan) --}}
+                            @canmenu('suppliers.index', 'edit', true)
+                                <a href="{{ route('suppliers.edit', $user->supplier_id) }}" class="font-medium text-primary-700 dark:text-primary-400 hover:underline">Kelola di Supplier</a>
                             @endcanmenu
-                            @if($user->id !== auth()->id())
-                                @canmenu('admin.users.index', 'delete', true)
-                                    <form action="{{ route('admin.users.destroy', $user) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus user ini?')">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="font-medium text-red-600 dark:text-red-500 hover:underline">Hapus</button>
-                                    </form>
+                        @else
+                            {{-- Non-admin gak boleh mengelola akun Administrator (lihat UserController) --}}
+                            @if(auth()->user()->isAdministrator() || ! $user->isAdministrator())
+                                @canmenu('admin.users.index', 'edit', true)
+                                    <a href="{{ route('admin.users.edit', $user) }}" class="font-medium text-primary-700 dark:text-primary-400 hover:underline">Edit</a>
                                 @endcanmenu
+                                @if($user->id !== auth()->id())
+                                    @canmenu('admin.users.index', 'delete', true)
+                                        <form action="{{ route('admin.users.destroy', $user) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus user ini?')">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="font-medium text-red-600 dark:text-red-500 hover:underline">Hapus</button>
+                                        </form>
+                                    @endcanmenu
+                                @endif
                             @endif
                         @endif
                     </td>

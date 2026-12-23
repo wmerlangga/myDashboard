@@ -116,7 +116,7 @@ class MenuController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'parent_id' => ['nullable', 'exists:menus,id'],
+            'parent_id' => ['nullable', 'exists:menus,id,deleted_at,NULL'],
             'icon' => ['nullable', 'string', 'max:100'],
             'route_name' => ['nullable', 'string', 'max:255'],
             'url' => ['nullable', 'string', 'max:255'],
@@ -125,7 +125,7 @@ class MenuController extends Controller
             'badge_color' => ['nullable', 'in:default,danger,success,warning'],
             'is_active' => ['nullable', 'boolean'],
             'roles' => ['nullable', 'array'],
-            'roles.*' => ['exists:roles,id'],
+            'roles.*' => ['exists:roles,id,deleted_at,NULL'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');

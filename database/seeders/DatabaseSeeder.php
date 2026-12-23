@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             PositionSeeder::class,
             UserSeeder::class,
             MenuSeeder::class,
+            InvoiceExchangeSeeder::class,
         ]);
     }
 }

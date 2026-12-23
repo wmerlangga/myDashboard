@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Menu extends Model
 {
+    use SoftDeletes;
+
     use HasFactory;
 
     protected $fillable = [
@@ -80,8 +83,10 @@ class Menu extends Model
         });
 
         // 2) Filter permission departemen + jabatan. Administrator bypass.
-        //    - Menu yang belum punya aturan permission -> lolos (sama seperti dulu)
-        //    - Menu yang sudah punya aturan -> user harus punya can_view di kombinasi departemen + jabatannya
+        //    Berlaku sama untuk karyawan dan supplier:
+        //    - Menu yang belum punya aturan permission -> lolos
+        //    - Menu yang sudah punya aturan -> user harus punya can_view di departemen + jabatannya
+        //    Menu khusus karyawan: cukup centang grup karyawan saja di halaman Permission.
         if (! ($user && $user->isAdministrator())) {
             $query->where(function ($q) use ($user) {
                 $q->whereDoesntHave('permissions');
