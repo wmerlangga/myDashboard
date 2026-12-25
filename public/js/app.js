@@ -2989,7 +2989,7 @@ document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('[datepicker]').forEach(function (el) {
     new flowbite_datepicker__WEBPACK_IMPORTED_MODULE_1__.Datepicker(el, {
       autohide: true,
-      format: el.getAttribute('datepicker-format') || 'yyyy-mm-dd'
+      format: el.getAttribute('datepicker-format') || 'dd/mm/yyyy'
     });
   });
 

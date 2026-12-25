@@ -49,7 +49,7 @@
                         </div>
                         <div class="px-1 mt-1 text-xs font-medium {{ $approval ? 'text-green-700 dark:text-green-400' : '' }}">{{ $label }}</div>
                         @if($approval)
-                            <div class="px-1 text-xs text-gray-500 dark:text-gray-400">{{ optional($approval->user)->name }}<br>{{ $approval->approved_at->format('d/m/y H:i') }}</div>
+                            <div class="px-1 text-xs text-gray-500 dark:text-gray-400">{{ optional($approval->user)->name }}<br>{{ $approval->approved_at->format('d/m/Y H:i') }}</div>
                         @elseif($canApprove)
                             <form method="POST" action="{{ route("invoice-exchanges.$type.approve", $record) }}" class="mt-1">
                                 @csrf

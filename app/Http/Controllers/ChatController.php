@@ -8,9 +8,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
 use App\Services\FtpAttachmentService;
-use Illuminate\Support\Facades\DB;
 use RuntimeException;
-use Throwable;
 use Illuminate\Http\Request;
 
 class ChatController extends Controller
@@ -189,7 +187,7 @@ class ChatController extends Controller
             $file = $request->file('attachment');
 
             try {
-                $attachmentPath = app(FtpAttachmentService::class)->upload($file, 'chat');
+                $attachmentPath = app(FtpAttachmentService::class)->upload($file);
                 $uploadedPath = $attachmentPath;
             } catch (RuntimeException $e) {
                 return response()->json(['message' => $e->getMessage().' Pesan tidak terkirim.'], 422);
@@ -211,27 +209,25 @@ class ChatController extends Controller
             return response()->json(['message' => 'Pesan atau lampiran wajib diisi salah satu.'], 422);
         }
 
-        try {
-            $message = DB::transaction(function () use ($conversation, $currentUserId, $replyToId, $body, $attachmentPath, $attachmentName, $attachmentMime, $attachmentSize) {
-                $message = Message::create([
-                    'conversation_id' => $conversation->id,
-                    'sender_id' => $currentUserId,
-                    'reply_to_id' => $replyToId,
-                    'body' => $body,
-                    'attachment_path' => $attachmentPath,
-                    'attachment_name' => $attachmentName,
-                    'attachment_mime' => $attachmentMime,
-                    'attachment_size' => $attachmentSize,
-                ]);
+        $attachments = app(FtpAttachmentService::class);
 
-                $conversation->update(['last_message_at' => now()]);
+        $message = $attachments->transaction(function () use ($attachments, $conversation, $currentUserId, $replyToId, $body, $attachmentPath, $attachmentName, $attachmentMime, $attachmentSize) {
+            $message = Message::create([
+                'conversation_id' => $conversation->id,
+                'sender_id' => $currentUserId,
+                'reply_to_id' => $replyToId,
+                'body' => $body,
+                'attachment_path' => $attachmentPath,
+                'attachment_name' => $attachmentName,
+                'attachment_mime' => $attachmentMime,
+                'attachment_size' => $attachmentSize,
+            ]);
 
-                return $message;
-            });
-        } catch (Throwable $e) {
-            app(FtpAttachmentService::class)->delete([$uploadedPath]);
-            throw $e;
-        }
+            $conversation->update(['last_message_at' => now()]);
+            $attachments->nameUpload($message, 'attachment_path', 'chat');
+
+            return $message;
+        }, [$uploadedPath]);
 
         $message->load('replyTo.sender');
 

@@ -12,7 +12,7 @@ class Position extends Model
 
     use HasFactory;
 
-    protected $fillable = ['name', 'is_company_level', 'is_supplier'];
+    protected $fillable = ['name', 'permission_key', 'is_company_level', 'is_supplier'];
 
     protected $casts = ['is_company_level' => 'boolean', 'is_supplier' => 'boolean'];
 

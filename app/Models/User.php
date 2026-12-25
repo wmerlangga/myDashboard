@@ -16,6 +16,15 @@ class User extends Authenticatable
 
     use HasFactory, Notifiable;
 
+    public const GENDERS = ['male' => 'Laki-laki', 'female' => 'Perempuan'];
+
+    public const RELIGIONS = [
+        'islam' => 'Islam', 'protestant' => 'Kristen', 'catholic' => 'Katolik',
+        'hindu' => 'Hindu', 'buddhist' => 'Buddha', 'confucian' => 'Konghucu',
+    ];
+
+    public const MARITAL_STATUSES = ['single' => 'Belum Menikah', 'married' => 'Menikah'];
+
     protected $fillable = [
         'name',
         'nik',
@@ -24,6 +33,15 @@ class User extends Authenticatable
         'role_id',
         'department_id',
         'position_id',
+        'photo',
+        'gender',
+        'religion',
+        'marital_status',
+        'province_code',
+        'regency_code',
+        'district_code',
+        'village_code',
+        'postal_code',
         'phone',
         'address',
         'birth_date',

@@ -8,6 +8,9 @@ use App\Models\Message;
 use App\Models\Position;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\WilayahProvinsi;
+use App\Services\FtpAttachmentService;
+use RuntimeException;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -19,7 +22,7 @@ class UserController extends Controller
     public function __construct()
     {
         // Akses dicek lewat menu "Karyawan" (route_name admin.users.index), mode strict.
-        $this->middleware('permission:admin.users.index,view,strict')->only('index');
+        $this->middleware('permission:admin.users.index,view,strict')->only(['index', 'showPhoto']);
         $this->middleware('permission:admin.users.index,add,strict')->only(['create', 'store']);
         $this->middleware('permission:admin.users.index,edit,strict')->only(['edit', 'update']);
         $this->middleware('permission:admin.users.index,delete,strict')->only('destroy');
@@ -81,14 +84,20 @@ class UserController extends Controller
         $departments = Department::where('is_supplier', false)->orderBy('name')->get();
         $positions = Position::where('is_supplier', false)->orderBy('name')->get();
 
-        return view('users.create', compact('roles', 'departments', 'positions'));
+        $provinces = WilayahProvinsi::orderBy('nama')->get(['kode', 'nama']);
+
+        return view('users.create', compact('roles', 'departments', 'positions', 'provinces'));
     }
 
     public function store(Request $request)
     {
         $data = $this->validated($request);
 
-        User::create([
+        $photo = $this->uploadPhoto($request);
+
+        $this->saveOrRemovePhoto($photo, function () use ($request, $data, $photo) {
+            $user = User::create($this->getProfileData($data) + [
+            'photo' => $photo,
             'name' => $data['name'],
             'nik' => $data['nik'],
             'email' => $data['email'] ?? null,
@@ -101,7 +110,9 @@ class UserController extends Controller
             'phone' => $data['phone'] ?? null,
             'address' => $data['address'] ?? null,
             'birth_date' => $data['birth_date'] ?? null,
-        ]);
+            ]);
+            app(FtpAttachmentService::class)->nameUpload($user, 'photo', 'karyawan');
+        });
 
         return redirect()->route('admin.users.index')->with('status', 'User berhasil ditambahkan.');
     }
@@ -115,7 +126,9 @@ class UserController extends Controller
         $departments = Department::where('is_supplier', false)->orderBy('name')->get();
         $positions = Position::where('is_supplier', false)->orderBy('name')->get();
 
-        return view('users.edit', compact('user', 'roles', 'departments', 'positions'));
+        $provinces = WilayahProvinsi::orderBy('nama')->get(['kode', 'nama']);
+
+        return view('users.edit', compact('user', 'roles', 'departments', 'positions', 'provinces'));
     }
 
     public function update(Request $request, User $user)
@@ -124,6 +137,7 @@ class UserController extends Controller
 
         $data = $this->validated($request, $user->id);
 
+        $user->fill($this->getProfileData($data));
         $user->name = $data['name'];
         $user->nik = $data['nik'];
         $user->email = $data['email'] ?? null;
@@ -140,7 +154,24 @@ class UserController extends Controller
             $user->password = Hash::make($data['password']);
         }
 
-        $user->save();
+        $oldPhoto = $user->photo;
+        $photo = $this->uploadPhoto($request);
+
+        if ($photo) {
+            $user->photo = $photo;
+        } elseif ($request->boolean('remove_photo')) {
+            $user->photo = null;
+        }
+
+        $this->saveOrRemovePhoto($photo, function () use ($user) {
+            $user->save();
+            app(FtpAttachmentService::class)->nameUpload($user, 'photo', 'karyawan');
+        });
+
+        // Only after the database is saved
+        if ($oldPhoto && $oldPhoto !== $user->photo) {
+            app(FtpAttachmentService::class)->delete([$oldPhoto]);
+        }
 
         return redirect()->route('admin.users.index')->with('status', 'User berhasil diperbarui.');
     }
@@ -167,6 +198,53 @@ class UserController extends Controller
         return redirect()->route('admin.users.index')->with('status', 'User berhasil dihapus.');
     }
 
+    private function getProfileData(array $data): array
+    {
+        $fields = ['gender', 'religion', 'marital_status', 'province_code', 'regency_code', 'district_code', 'village_code', 'postal_code'];
+        $profile = [];
+
+        foreach ($fields as $field) {
+            $profile[$field] = $data[$field] ?? null;
+        }
+
+        return $profile;
+    }
+
+    public function showPhoto(User $user)
+    {
+        abort_unless($user->photo, 404);
+
+        try {
+            $temp = app(FtpAttachmentService::class)->downloadToTemp($user->photo);
+        } catch (RuntimeException $e) {
+            abort(404, $e->getMessage());
+        }
+
+        $types = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
+        $type = $types[pathinfo($user->photo, PATHINFO_EXTENSION)] ?? 'application/octet-stream';
+
+        return response()->file($temp, ['Content-Type' => $type])->deleteFileAfterSend(true)->setPrivate();
+    }
+
+    private function uploadPhoto(Request $request): ?string
+    {
+        if (! $request->hasFile('photo')) {
+            return null;
+        }
+
+        try {
+            return app(FtpAttachmentService::class)->upload($request->file('photo'));
+        } catch (RuntimeException $e) {
+            throw ValidationException::withMessages(['photo' => $e->getMessage().' Data tidak disimpan.']);
+        }
+    }
+
+    // Removes the uploaded photo again when the database transaction fails
+    private function saveOrRemovePhoto(?string $photo, callable $save): void
+    {
+        app(FtpAttachmentService::class)->transaction($save, [$photo]);
+    }
+
     private function validated(Request $request, $ignoreId = null): array
     {
         $passwordRule = $ignoreId ? ['nullable', 'confirmed', Rules\Password::defaults()]
@@ -183,7 +261,21 @@ class UserController extends Controller
             ? ['required', $employeeDepartment]
             : ['nullable', $employeeDepartment];
 
+        // Datepicker sends dd/mm/yyyy, the database uses yyyy-mm-dd
+        if (preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', (string) $request->input('birth_date'), $parts)
+            && checkdate((int) $parts[2], (int) $parts[1], (int) $parts[3])) {
+            $request->merge(['birth_date' => "$parts[3]-$parts[2]-$parts[1]"]);
+        }
+
         $data = $request->validate([
+            'gender' => ['nullable', Rule::in(array_keys(User::GENDERS))],
+            'religion' => ['nullable', Rule::in(array_keys(User::RELIGIONS))],
+            'marital_status' => ['nullable', Rule::in(array_keys(User::MARITAL_STATUSES))],
+            'province_code' => ['nullable', 'exists:wilayah_provinsi,kode'],
+            'regency_code' => ['nullable', Rule::exists('wilayah_kabupaten', 'kode')->where('kode_provinsi', (string) $request->input('province_code'))],
+            'district_code' => ['nullable', Rule::exists('wilayah_kecamatan', 'kode')->where('kode_kabupaten', (string) $request->input('regency_code'))],
+            'village_code' => ['nullable', Rule::exists('wilayah_kelurahan', 'kode')->where('kode_kecamatan', (string) $request->input('district_code'))],
+            'postal_code' => ['nullable', 'string', 'max:10'],
             'name' => ['required', 'string', 'max:255'],
             'nik' => ['required', 'string', 'max:50', Rule::unique('users', 'nik')->ignore($ignoreId)],
             'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($ignoreId)],
@@ -196,9 +288,11 @@ class UserController extends Controller
                 $query->where('is_supplier', false);
             })],
             'phone' => ['nullable', 'string', 'max:30'],
-            'address' => ['nullable', 'string'],
-            'birth_date' => ['nullable', 'date'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
+            'birth_date' => ['nullable', 'date_format:Y-m-d', 'before:today'],
         ], [
+            'birth_date.date_format' => 'Tanggal lahir harus format dd/mm/yyyy.',
             'nik.unique' => 'NIK sudah dipakai (termasuk oleh user yang sudah dihapus).',
             'email.unique' => 'Email sudah dipakai (termasuk oleh user yang sudah dihapus).',
         ]);

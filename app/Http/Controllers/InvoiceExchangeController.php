@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
-use Throwable;
 
 class InvoiceExchangeController extends Controller
 {
@@ -108,6 +107,7 @@ class InvoiceExchangeController extends Controller
 
             $record = InvoiceExchange::create($attributes);
             $this->syncLines($record, $data);
+            $this->nameFiles($record);
 
             return $record;
         });
@@ -130,6 +130,7 @@ class InvoiceExchangeController extends Controller
         $this->saveOrRemoveUploads($uploaded, function () use ($invoiceExchange, $data) {
             $invoiceExchange->update(collect($data)->except('purchase_orders', 'delivery_notes')->all());
             $this->syncLines($invoiceExchange, $data);
+            $this->nameFiles($invoiceExchange);
         });
 
         // Only after the commit: remove files that were replaced or cleared
@@ -203,13 +204,19 @@ class InvoiceExchangeController extends Controller
             $record = InvoiceExchange::lockForUpdate()->findOrFail($invoiceExchange->id);
             abort_unless($record->tax_change_quota > 0, 409);
 
+            // Move the old file aside first, so the new one can take its name
+            $previousFile = $record->tax_invoice_file
+                ? $this->attachments->renameStored($record->tax_invoice_file, $this->getFileModule($record), 'previous_tax_invoice_file', $record->id)
+                : null;
+
             $record->forceFill($data + [
                 'tax_change_quota' => 0,
                 'tax_changed_by' => $request->user()->id,
                 'tax_changed_at' => now(),
                 'previous_tax_invoice_number' => $record->tax_invoice_number,
-                'previous_tax_invoice_file' => $record->tax_invoice_file,
+                'previous_tax_invoice_file' => $previousFile,
             ])->save();
+            $this->nameFiles($record);
         });
 
         return back()->with('status', 'Pajak berhasil diubah.');
@@ -424,7 +431,7 @@ class InvoiceExchangeController extends Controller
             }
 
             try {
-                $data[$field] = $this->attachments->upload($data[$field], $field);
+                $data[$field] = $this->attachments->upload($data[$field]);
                 $uploaded[] = $data[$field];
             } catch (RuntimeException $e) {
                 $this->attachments->delete($uploaded);
@@ -438,12 +445,19 @@ class InvoiceExchangeController extends Controller
     // Database transaction that also removes the uploaded files when saving fails
     private function saveOrRemoveUploads(array $uploaded, callable $save)
     {
-        try {
-            return DB::transaction($save);
-        } catch (Throwable $e) {
-            $this->attachments->delete($uploaded);
-            throw $e;
+        return $this->attachments->transaction($save, $uploaded);
+    }
+
+    private function nameFiles(InvoiceExchange $record): void
+    {
+        foreach (self::FILE_FIELDS as $field) {
+            $this->attachments->nameUpload($record, $field, $this->getFileModule($record));
         }
+    }
+
+    private function getFileModule(InvoiceExchange $record): string
+    {
+        return 'tukar-faktur-'.str_replace('_', '-', $record->type);
     }
 
     private function syncLines(InvoiceExchange $record, array $data): void

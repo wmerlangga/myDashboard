@@ -2,7 +2,11 @@
 
 namespace App\Services;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -10,12 +14,17 @@ class FtpAttachmentService
 {
     private const PICTURE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
 
-    // Returns the path relative to the FTP root, e.g. documents/invoice-xxx.pdf
-    public function upload(UploadedFile $file, string $label): string
+    // Renames done inside the current transaction, so they can be undone
+    private $moves = [];
+
+    private $backups = [];
+
+    // Temporary name first: the record id is only known after the database insert
+    public function upload(UploadedFile $file): string
     {
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension());
         $folder = in_array($extension, self::PICTURE_EXTENSIONS, true) ? 'pictures' : 'documents';
-        $path = $folder.'/'.Str::slug($label).'-'.Str::uuid().'.'.$extension;
+        $path = $folder.'/tmp-'.Str::uuid().'.'.$extension;
 
         $connection = $this->connect();
 
@@ -32,6 +41,110 @@ class FtpAttachmentService
         }
 
         return $path;
+    }
+
+    // Database transaction that undoes FTP renames and removes the uploads when saving fails
+    public function transaction(callable $save, array $uploaded = [])
+    {
+        $this->moves = [];
+        $this->backups = [];
+
+        try {
+            $result = DB::transaction($save);
+        } catch (Throwable $e) {
+            $this->undoMoves();
+            $this->delete($uploaded);
+
+            throw $e;
+        }
+
+        $this->delete($this->backups);
+
+        return $result;
+    }
+
+    // Gives a fresh upload its final name: module-column-id.ext
+    public function nameUpload(Model $model, string $column, string $module): void
+    {
+        $path = (string) $model->{$column};
+
+        if (strpos(basename($path), 'tmp-') !== 0) {
+            return;
+        }
+
+        $target = $this->buildPath($path, $module, $column, $model->getKey());
+
+        if (! $this->move($path, $target)) {
+            throw ValidationException::withMessages([$column => 'Gagal memberi nama file di server FTP. Data tidak disimpan.']);
+        }
+
+        $model->forceFill([$column => $target])->save();
+    }
+
+    // Renames a stored file to another column name. Keeps the old path if that fails
+    public function renameStored(string $path, string $module, string $column, $id): string
+    {
+        $target = $this->buildPath($path, $module, $column, $id);
+
+        return $path !== $target && $this->move($path, $target) ? $target : $path;
+    }
+
+    private function buildPath(string $path, string $module, string $column, $id): string
+    {
+        $name = config('ftp_attachment.prefix')."$module-$column-$id.".pathinfo($path, PATHINFO_EXTENSION);
+
+        return dirname($path).'/'.$name;
+    }
+
+    private function move(string $from, string $to): bool
+    {
+        try {
+            $connection = $this->connect();
+        } catch (RuntimeException $e) {
+            return false;
+        }
+
+        // Keep a copy of a file that already has the target name until the commit
+        $backup = $to.'.bak';
+        @ftp_delete($connection, $this->getFullPath($backup));
+
+        if (@ftp_rename($connection, $this->getFullPath($to), $this->getFullPath($backup))) {
+            $this->moves[] = [$to, $backup];
+            $this->backups[] = $backup;
+        }
+
+        $success = @ftp_rename($connection, $this->getFullPath($from), $this->getFullPath($to));
+        @ftp_close($connection);
+
+        if ($success) {
+            $this->moves[] = [$from, $to];
+        }
+
+        return $success;
+    }
+
+    private function undoMoves(): void
+    {
+        if (! $this->moves) {
+            return;
+        }
+
+        try {
+            $connection = $this->connect();
+        } catch (RuntimeException $e) {
+            logger()->warning('FTP renames not undone', ['moves' => $this->moves]);
+
+            return;
+        }
+
+        foreach (array_reverse($this->moves) as [$from, $to]) {
+            if (! @ftp_rename($connection, $this->getFullPath($to), $this->getFullPath($from))) {
+                logger()->warning('FTP rename not undone', ['from' => $from, 'to' => $to]);
+            }
+        }
+
+        @ftp_close($connection);
+        $this->moves = [];
     }
 
     // Best effort: a failed delete is logged and never breaks the request

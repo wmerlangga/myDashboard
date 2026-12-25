@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[datepicker]').forEach(function (el) {
         new Datepicker(el, {
             autohide: true,
-            format: el.getAttribute('datepicker-format') || 'yyyy-mm-dd',
+            format: el.getAttribute('datepicker-format') || 'dd/mm/yyyy',
         });
     });
 

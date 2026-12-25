@@ -3,6 +3,7 @@
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\PositionController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\MenuPermissionController;
 use App\Http\Controllers\ProfileController;
@@ -50,44 +51,20 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
 
     // Master data: aksesnya dicek per departemen + jabatan lewat middleware 'permission' (strict)
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('users/{user}/photo', [UserController::class, 'showPhoto'])->name('users.photo');
         Route::resource('users', UserController::class)->except(['show']);
 
-        // Live chat (1-on-1), real-time lewat broadcasting + Soketi
-        Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
-        Route::get('/chat/unread-count', [ChatController::class, 'unreadCount'])->name('chat.unread-count');
-        Route::get('/chat/{otherUser}/messages', [ChatController::class, 'messages'])->name('chat.messages');
-        Route::post('/chat/{otherUser}/messages', [ChatController::class, 'store'])->name('chat.store');
-
-        // Modul admin - HANYA Administrator yang boleh akses
-        Route::middleware(['role:administrator'])->prefix('admin')->name('admin.')->group(function () {
-            Route::resource('menus', MenuController::class)->except(['show']);
-
-            // Permission per menu: departemen x jabatan -> add / edit / preview / delete
-            Route::get('menus/{menu}/permissions', [MenuPermissionController::class, 'edit'])->name('menus.permissions.edit');
-            Route::put('menus/{menu}/permissions', [MenuPermissionController::class, 'update'])->name('menus.permissions.update');
-            Route::delete('menus/{menu}/permissions', [MenuPermissionController::class, 'destroy'])->name('menus.permissions.destroy');
-        });
-
-        // Master data: aksesnya dicek per departemen + jabatan lewat middleware 'permission' (strict)
-        Route::prefix('admin')->name('admin.')->group(function () {
-            Route::resource('users', UserController::class)->except(['show']);
-
-            // 'create' sengaja gak ada -- form tambah departemen pakai modal Flowbite di halaman index
-            Route::resource('departments', DepartmentController::class)->except(['show', 'create']);
-        });
-
-        // Supplier
-        Route::get('wilayah', [WilayahController::class, 'index'])->name('wilayah.index');
-        Route::resource('suppliers', SupplierController::class)->except(['show']);
-
-        Route::post('suppliers/{supplier}/accounts', [SupplierAccountController::class, 'store'])->name('suppliers.accounts.store');
-        Route::post('suppliers/{supplier}/accounts/{user}/reset-password', [SupplierAccountController::class, 'resetPassword'])->name('suppliers.accounts.reset-password');
-        Route::patch('suppliers/{supplier}/accounts/{user}/toggle', [SupplierAccountController::class, 'toggle'])->name('suppliers.accounts.toggle');
+        // 'create' sengaja gak ada -- form tambah pakai modal di halaman index
+        Route::resource('departments', DepartmentController::class)->except(['show', 'create']);
+        Route::resource('positions', PositionController::class)->except(['show', 'create']);
     });
 
     // Supplier
     Route::get('wilayah', [WilayahController::class, 'index'])->name('wilayah.index');
     Route::resource('suppliers', SupplierController::class)->except(['show']);
+    Route::post('suppliers/{supplier}/accounts', [SupplierAccountController::class, 'store'])->name('suppliers.accounts.store');
+    Route::post('suppliers/{supplier}/accounts/{user}/reset-password', [SupplierAccountController::class, 'resetPassword'])->name('suppliers.accounts.reset-password');
+    Route::patch('suppliers/{supplier}/accounts/{user}/toggle', [SupplierAccountController::class, 'toggle'])->name('suppliers.accounts.toggle');
 
     // Tukar Faktur: one controller, four menus with their own permission
     foreach (['po', 'non_po', 'import', 'cbd'] as $type) {

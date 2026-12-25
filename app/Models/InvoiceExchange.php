@@ -130,7 +130,8 @@ class InvoiceExchange extends Model
         }
 
         $department = optional($user->department)->name;
-        $position = optional($user->position)->name;
+        // permission_key keeps the posting rights when a position is renamed
+        $position = optional($user->position)->permission_key ?: optional($user->position)->name;
 
         foreach ($rules as $rule) {
             if (in_array($position, $rule['positions']) && in_array($rule['department'], [null, $department], true)) {
@@ -154,7 +155,7 @@ class InvoiceExchange extends Model
 
     public function getAttachmentName(string $document): string
     {
-        return "Tukar_Faktur-{$this->id}-".($document === 'tax' ? 'AttPajak' : 'AttInvoice').'.pdf';
+        return basename((string) ($document === 'tax' ? $this->tax_invoice_file : $this->invoice_file));
     }
 
     public function canFillPph(User $user): bool
