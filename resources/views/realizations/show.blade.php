@@ -21,12 +21,27 @@
         ];
     @endphp
     <div class="w-full text-sm text-gray-900 dark:text-white">
-        <div class="{{ $card }}">
-            <span style="color:{{ $record->posted_at ? '#16a34a' : '#9ca3af' }}"><i class="{{ $record->posted_at ? 'fa-solid fa-square-check' : 'fa-regular fa-square' }}"></i></span>
-            <strong>Realisasi</strong>
-            @if($record->posted_at)
-                <span class="text-xs text-gray-500">{{ optional($record->postedBy)->name }}, {{ $record->posted_at->format('d/m/Y H:i') }}</span>
-            @endif
+        <div class="{{ $card }} flex flex-wrap items-start gap-8">
+            {{-- Voucher approvals, copied for reference --}}
+            @foreach($payment->getSteps() as $step)
+                @php
+                    $approval = $payment->approvals->firstWhere('step', $step);
+                @endphp
+                <div>
+                    <span style="color:{{ $approval ? '#16a34a' : '#9ca3af' }}"><i class="{{ $approval ? 'fa-solid fa-square-check' : 'fa-regular fa-square' }}"></i></span>
+                    <strong>{{ config('payment.step_labels')[$step] }}</strong>
+                    @if($approval)
+                        <div class="text-xs text-gray-500">{{ optional($approval->user)->name }}, {{ $approval->approved_at->format('d/m/Y H:i') }}</div>
+                    @endif
+                </div>
+            @endforeach
+            <div>
+                <span style="color:{{ $record->posted_at ? '#16a34a' : '#9ca3af' }}"><i class="{{ $record->posted_at ? 'fa-solid fa-square-check' : 'fa-regular fa-square' }}"></i></span>
+                <strong>Realisasi</strong>
+                @if($record->posted_at)
+                    <div class="text-xs text-gray-500">{{ optional($record->postedBy)->name }}, {{ $record->posted_at->format('d/m/Y H:i') }}</div>
+                @endif
+            </div>
         </div>
 
         <dl class="{{ $card }} grid gap-3 md:grid-cols-3">
