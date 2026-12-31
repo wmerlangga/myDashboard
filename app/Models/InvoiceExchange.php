@@ -101,12 +101,16 @@ class InvoiceExchange extends Model
         $keys = array_keys($steps);
         $next = $this->current_step === null ? 0 : array_search($this->current_step, $keys) + 1;
 
-        return ($keys[$next] ?? null) === $step && in_array($step, $this->getPostableSteps($steps, $user));
+        return ($keys[$next] ?? null) === $step
+            && ! in_array($step, config('document_handover.module_steps'))
+            && in_array($step, $this->getPostableSteps($steps, $user));
     }
 
     public function canCancelStep(array $steps, User $user): bool
     {
-        return $this->current_step !== null && in_array($this->current_step, $this->getPostableSteps($steps, $user));
+        return $this->current_step !== null
+            && ! in_array($this->current_step, config('document_handover.module_steps'))
+            && in_array($this->current_step, $this->getPostableSteps($steps, $user));
     }
 
     private function getPostableSteps(array $steps, User $user): array

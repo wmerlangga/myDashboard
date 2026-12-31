@@ -3,6 +3,12 @@
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\BankController;
+use App\Http\Controllers\CurrencyController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\OutstandingReportController;
+use App\Http\Controllers\RealizationController;
+use App\Http\Controllers\DocumentHandoverController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\MenuPermissionController;
@@ -20,6 +26,7 @@ Route::get('/', function () {
 });
 
 Route::middleware(['auth', 'account.usable'])->group(function () {
+    Route::get('/profile/photo', [UserController::class, 'showOwnPhoto'])->name('profile.photo');
 
     // Change password: everyone who is logged in (employee or supplier)
     Route::get('/profile/password', [ProfileController::class, 'editPassword'])->name('password.edit');
@@ -32,6 +39,78 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
     // Live chat (1-on-1), real-time lewat broadcasting + Soketi. Internal: belum jadi menu
     // dengan permission sendiri, jadi dibatasi middleware 'employee'.
     Route::middleware('employee')->group(function () {
+        // Laporan
+        Route::get('reports/outstanding', [OutstandingReportController::class, 'index'])->name('reports.outstanding');
+        Route::get('reports/outstanding/export', [OutstandingReportController::class, 'export'])->name('reports.outstanding.export');
+
+        // Parameter: Bank dan Kurs
+        Route::resource('banks', BankController::class)->except(['show']);
+        Route::post('currencies/fetch-rates', [CurrencyController::class, 'fetchRates'])->name('currencies.fetch-rates');
+        Route::resource('currencies', CurrencyController::class)->except(['show']);
+
+        // Realisasi
+        foreach (['low', 'high'] as $tier) {
+            Route::prefix("realizations/$tier")->name("realizations.$tier.")->group(function () use ($tier) {
+                $add = function (string $method, string $uri, string $action, string $name) use ($tier) {
+                    Route::$method($uri, [RealizationController::class, $action])
+                        ->defaults('tier', $tier)
+                        ->middleware("permission:realizations.$tier.index,view,strict")
+                        ->name($name);
+                };
+
+                $add('get', '/', 'index', 'index');
+                $add('get', '{realization}', 'show', 'show');
+                $add('post', '{realization}/posting', 'post', 'post');
+                $add('delete', '{realization}/posting', 'cancelPosting', 'cancel');
+            });
+        }
+
+        // Cash & Bank Payment
+        foreach (['low', 'high'] as $tier) {
+            Route::prefix("payments/$tier")->name("payments.$tier.")->group(function () use ($tier) {
+                $add = function (string $method, string $uri, string $action, string $name, string $ability) use ($tier) {
+                    Route::$method($uri, [PaymentController::class, $action])
+                        ->defaults('tier', $tier)
+                        ->middleware("permission:payments.$tier.index,$ability,strict")
+                        ->name($name);
+                };
+
+                $add('get', '/', 'index', 'index', 'view');
+                $add('get', 'create', 'create', 'create', 'add');
+                $add('post', '/', 'store', 'store', 'add');
+                $add('get', '{payment}', 'show', 'show', 'view');
+                $add('get', '{payment}/edit', 'edit', 'edit', 'edit');
+                $add('put', '{payment}', 'update', 'update', 'edit');
+                $add('delete', '{payment}', 'destroy', 'destroy', 'delete');
+                $add('post', '{payment}/approvals', 'approve', 'approve', 'view');
+                $add('delete', '{payment}/approvals', 'cancelApproval', 'cancel-approval', 'view');
+            });
+        }
+
+        // Serah Terima Dokumen
+        foreach (['finance_to_purchasing', 'purchasing_to_finance'] as $direction) {
+            Route::prefix('document-handovers/'.str_replace('_', '-', $direction))->name("document-handovers.$direction.")->group(function () use ($direction) {
+                $add = function (string $method, string $uri, string $action, string $name, string $ability) use ($direction) {
+                    Route::$method($uri, [DocumentHandoverController::class, $action])
+                        ->defaults('direction', $direction)
+                        ->middleware("permission:document-handovers.$direction.index,$ability,strict")
+                        ->name($name);
+                };
+
+                $add('get', '/', 'index', 'index', 'view');
+                $add('get', 'create', 'create', 'create', 'add');
+                $add('post', '/', 'store', 'store', 'add');
+                $add('get', '{documentHandover}', 'show', 'show', 'view');
+                $add('get', '{documentHandover}/edit', 'edit', 'edit', 'edit');
+                $add('put', '{documentHandover}', 'update', 'update', 'edit');
+                $add('delete', '{documentHandover}', 'destroy', 'destroy', 'delete');
+                $add('post', '{documentHandover}/hand-over', 'handOver', 'hand-over', 'view');
+                $add('delete', '{documentHandover}/hand-over', 'cancelHandOver', 'cancel-hand-over', 'view');
+                $add('post', '{documentHandover}/receive', 'receive', 'receive', 'view');
+                $add('delete', '{documentHandover}/receive', 'cancelReceipt', 'cancel-receipt', 'view');
+            });
+        }
+
         Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
         Route::get('/chat/unread-count', [ChatController::class, 'unreadCount'])->name('chat.unread-count');
         Route::get('/chat/attachments/{message}', [ChatController::class, 'showAttachment'])->name('chat.attachment');

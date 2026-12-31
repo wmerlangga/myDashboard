@@ -93,7 +93,7 @@
                 @if($settings['has_currency'])
                     <label>Mata Uang <x-required />
                         <select name="currency" required class="{{ $input }}">
-                            @foreach(config('invoice_exchange.currencies') as $currency)
+                            @foreach(\App\Models\Currency::getCodes() as $currency)
                                 <option @if(old('currency', $record->currency) === $currency) selected @endif>{{ $currency }}</option>
                             @endforeach
                         </select>

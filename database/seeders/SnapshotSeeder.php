@@ -11,7 +11,7 @@ class SnapshotSeeder extends Seeder
 {
     public function run()
     {
-        // This replaces master data, so never run it on a database that has transactions
+        // This replaces the data, so never run it on a database that already has transactions
         if (DB::table('invoice_exchanges')->exists()) {
             $this->command->error('Database sudah berisi transaksi. SnapshotSeeder dibatalkan.');
 
@@ -51,11 +51,26 @@ class SnapshotSeeder extends Seeder
 
     private function replaceRows(string $table, array $rows): void
     {
-        $columns = array_flip(Schema::getColumnListing($table));
+        if (! Schema::hasTable($table)) {
+            $this->command->warn("Tabel $table belum ada migration-nya, dilewati.");
+
+            return;
+        }
 
         DB::table($table)->truncate();
 
-        foreach (array_chunk($rows, 500) as $chunk) {
+        if (! $rows) {
+            return;
+        }
+
+        $columns = array_flip(Schema::getColumnListing($table));
+        $skipped = array_keys(array_diff_key($rows[0], $columns));
+
+        if ($skipped) {
+            $this->command->warn("$table: kolom ".implode(', ', $skipped).' tidak ada di migration, dilewati.');
+        }
+
+        foreach (array_chunk($rows, 200) as $chunk) {
             DB::table($table)->insert(array_map(function ($row) use ($columns) {
                 return array_intersect_key($row, $columns);
             }, $chunk));

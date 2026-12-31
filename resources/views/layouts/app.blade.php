@@ -52,7 +52,11 @@
                         <button type="button" class="flex text-sm bg-gray-800 rounded-full focus:ring-4 focus:ring-gray-300 dark:focus:ring-gray-600" aria-expanded="false" data-dropdown-toggle="dropdown-user">
                             <span class="sr-only">Buka menu user</span>
                             <span class="w-8 h-8 rounded-full bg-primary-500 text-on-primary flex items-center justify-center font-semibold">
-                                {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
+                                @if(auth()->user()->photo)
+                                    <img src="{{ route('profile.photo') }}?v={{ auth()->user()->updated_at->timestamp }}" alt="Foto profil" style="width:100%;height:100%;object-fit:cover;border-radius:9999px" onerror="this.style.display='none'">
+                                @else
+                                    {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
+                                @endif
                             </span>
                         </button>
                     </div>

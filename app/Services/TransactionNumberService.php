@@ -27,6 +27,18 @@ class TransactionNumberService
         $date = Carbon::parse($transactionDate ?? today());
 
         return DB::transaction(function () use ($setup, $date) {
+            $next = $this->generateSequence($setup->code, $date);
+
+            return $this->formatNumber($setup, $date, $next);
+        });
+    }
+
+    // Next running number of a setup; call inside the transaction that saves the record
+    public function generateSequence(string $code, Carbon $date): int
+    {
+        $setup = NumberSetup::where('code', $code)->firstOrFail();
+
+        return DB::transaction(function () use ($setup, $date) {
             $key = $this->buildCounterKey($setup, $date);
 
             DB::table('number_counters')->upsert($key + ['last_number' => 0], ['number_setup_id', 'period'], ['period']);
@@ -36,7 +48,7 @@ class TransactionNumberService
             $next = $counter->last_number + 1;
             DB::table('number_counters')->where('id', $counter->id)->update(['last_number' => $next]);
 
-            return $this->formatNumber($setup, $date, $next);
+            return $next;
         });
     }
 

@@ -365,7 +365,7 @@ class InvoiceExchangeController extends Controller
             $rules['invoice_print_date'] = ['required', 'date'];
         }
         if ($settings['has_currency']) {
-            $rules['currency'] = ['required', Rule::in(config('invoice_exchange.currencies'))];
+            $rules['currency'] = ['required', Rule::in(\App\Models\Currency::getCodes())];
         }
         if ($settings['has_tax']) {
             $rules['tax_type'] = ['required', 'in:pkp,non_pkp'];

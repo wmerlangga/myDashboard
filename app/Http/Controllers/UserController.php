@@ -210,6 +210,12 @@ class UserController extends Controller
         return $profile;
     }
 
+    public function showOwnPhoto(Request $request)
+    {
+        // Cached by the browser so the FTP server is not called on every page
+        return $this->showPhoto($request->user())->setMaxAge(86400);
+    }
+
     public function showPhoto(User $user)
     {
         abort_unless($user->photo, 404);
